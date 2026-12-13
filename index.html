@@ -15,7 +15,6 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --gold: #f5b82e;
-      --gold-hover: #eab308;
       --itemku: #f97316;
       --itemku-hover: #ea580c;
       --success: #10b981;
@@ -24,7 +23,6 @@
     body { background: var(--bg); color: var(--text); line-height: 1.5; }
     .container { max-width: 1040px; margin: 0 auto; padding: 16px; }
 
-    /* Header */
     header {
       display: flex; justify-content: space-between; align-items: center; gap: 12px;
       padding: 12px 0 18px; border-bottom: 1px solid var(--border); margin-bottom: 22px;
@@ -32,7 +30,7 @@
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand img {
       width: 52px; height: 52px; object-fit: cover; border-radius: 10px;
-      border: 1px solid rgba(245, 184, 46, 0.45);
+      border: 1px solid rgba(245, 184, 46, 0.45); background: #0d121c;
     }
     .brand-title { font-family: 'Cinzel', serif; font-size: 1.25rem; font-weight: 800; color: var(--gold); letter-spacing: 1.5px; }
     .brand-sub { font-size: 0.72rem; color: var(--muted); }
@@ -42,25 +40,22 @@
       white-space: nowrap;
     }
 
-    /* Banner Logo */
     .hero {
       background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
       padding: 20px; margin-bottom: 20px; text-align: center;
     }
     .hero-logo {
       max-width: 340px; width: 100%; height: auto; border-radius: 12px;
-      margin: 0 auto 14px; display: block; border: 1px solid rgba(245, 184, 46, 0.25);
+      margin: 0 auto 14px; display: block; border: 1px solid rgba(245, 184, 46, 0.25); background: #0d121c;
     }
     .hero p { color: var(--muted); font-size: 0.88rem; max-width: 540px; margin: 0 auto; }
 
-    /* Search */
     .search-box {
       width: 100%; padding: 12px 14px; border-radius: 10px; margin-bottom: 20px;
       border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.9rem;
     }
     .search-box:focus { outline: none; border-color: var(--gold); }
 
-    /* Product Cards */
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 16px; }
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
@@ -105,28 +100,28 @@
   <div class="container">
     <header>
       <div class="brand">
-        <img src="logo-rapuneo.jpg" alt="Logo RAPUNEO" />
+        <img id="headerLogo" src="logo-rapuneo.jpg" alt="Logo Toko" onerror="this.style.display='none'" />
         <div>
-          <div class="brand-title">RAPUNEO</div>
-          <div class="brand-sub">Itemku Official Storefront</div>
+          <div class="brand-title" id="storeName">RAPUNEO</div>
+          <div class="brand-sub" id="storeTagline">Itemku Official Storefront</div>
         </div>
       </div>
-      <div class="badge-itemku">● Fokus Itemku (IDR)</div>
+      <div class="badge-itemku" id="storeBadge">● Fokus Itemku (IDR)</div>
     </header>
 
     <section class="hero">
-      <img src="logo-rapuneo.jpg" alt="RAPUNEO Global Digital Marketplace" class="hero-logo" />
-      <p>Pilih item digital yang kamu mau di katalog RAPUNEO, lalu selesaikan pembayaran dengan aman langsung di lapak resmi <strong>Itemku</strong>.</p>
+      <img id="heroLogo" src="logo-rapuneo.jpg" alt="Banner Logo Toko" class="hero-logo" onerror="this.style.display='none'" />
+      <p id="storeDesc">Pilih item digital favoritmu dan selesaikan transaksi aman langsung melalui lapak resmi <strong>Itemku</strong>.</p>
     </section>
 
     <input type="text" id="searchInput" class="search-box" placeholder="Cari nama item atau game..." />
 
     <main class="grid" id="catalogGrid">
-      <div class="state-msg">Memuat katalog Itemku RAPUNEO...</div>
+      <div class="state-msg">Memuat katalog Itemku...</div>
     </main>
 
     <footer>
-      &copy; 2026 RAPUNEO • Transaksi aman melalui Itemku.
+      <span id="footerText">&copy; 2026 RAPUNEO • Transaksi aman melalui Itemku.</span>
     </footer>
   </div>
 
@@ -135,6 +130,30 @@
     const catalogGrid = document.getElementById("catalogGrid");
     const searchInput = document.getElementById("searchInput");
     let products = [];
+
+    async function loadSettings() {
+      try {
+        const res = await fetch(`${API_BASE}/api/settings`);
+        const s = await res.json();
+        if (!s || !s.store_name) return;
+
+        document.title = `${s.store_name} — ${s.tagline || "Storefront"}`;
+        document.getElementById("storeName").textContent = s.store_name;
+        document.getElementById("storeTagline").textContent = s.tagline || "";
+        document.getElementById("storeBadge").textContent = "● " + (s.badge_text || "Fokus Itemku (IDR)");
+        document.getElementById("storeDesc").textContent = s.description || "";
+        document.getElementById("footerText").textContent = `© 2026 ${s.store_name} • Transaksi aman melalui Itemku.`;
+
+        if (s.logo_url) {
+          document.getElementById("headerLogo").style.display = "";
+          document.getElementById("heroLogo").style.display = "";
+          document.getElementById("headerLogo").src = s.logo_url;
+          document.getElementById("heroLogo").src = s.logo_url;
+        }
+      } catch {
+        // Pakai nilai bawaan jika gagal memuat pengaturan
+      }
+    }
 
     function renderList(items) {
       if (!items || items.length === 0) {
@@ -188,6 +207,7 @@
       ));
     });
 
+    loadSettings();
     loadData();
   </script>
 </body>
