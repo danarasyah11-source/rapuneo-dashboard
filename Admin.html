@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAPUNEO Admin — Kelola Produk & Link</title>
+  <style>
+    :root { --bg: #0b0f19; --card: #131a2a; --border: #1f2a40; --text: #e2e8f0; --muted: #94a3b8; --accent: #3b82f6; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; }
+    .container { max-width: 600px; margin: 0 auto; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    h1 { font-size: 1.2rem; margin-bottom: 4px; }
+    p.sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 16px; }
+    .fg { margin-bottom: 12px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: #fff; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button { width: 100%; padding: 12px; border: none; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; }
+    .msg { margin-top: 10px; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>RAPUNEO Seller Input</h1>
+      <p class="sub">Tambah produk baru beserta link checkout Itemku & Eldorado</p>
+      <form id="adminForm">
+        <div class="row">
+          <div class="fg"><label>SKU Unik</label><input id="sku" placeholder="ITEM-01" required /></div>
+          <div class="fg"><label>Kategori / Game</label><input id="category" placeholder="Roblox / Grow A Garden" /></div>
+        </div>
+        <div class="fg"><label>Nama Produk</label><input id="name" placeholder="Nama item..." required /></div>
+        <div class="fg"><label>Link Gambar Produk (Opsional)</label><input id="imageUrl" placeholder="https://..." /></div>
+        <div class="row">
+          <div class="fg"><label>Stok</label><input type="number" id="stock" value="1" min="0" required /></div>
+          <div class="fg"><label>Harga Itemku (Rp)</label><input type="number" id="priceItemku" placeholder="15000" /></div>
+        </div>
+        <div class="fg"><label>Harga Eldorado ($)</label><input type="number" step="0.01" id="priceEldorado" placeholder="1.25" /></div>
+        <div class="fg"><label>Link Produk Itemku</label><input id="itemkuUrl" placeholder="https://itemku.com/dagangan/..." /></div>
+        <div class="fg"><label>Link Offer Eldorado</label><input id="eldoradoUrl" placeholder="https://www.eldorado.gg/..." /></div>
+        <button type="submit" id="btnSave">Publikasikan ke Storefront</button>
+        <div class="msg" id="statusMsg"></div>
+      </form>
+    </div>
+  </div>
+  <script>
+    const API_BASE = "https://rapuneo-api.danarasyah11-31a.workers.dev";
+    document.getElementById("adminForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btnSave");
+      const msg = document.getElementById("statusMsg");
+      btn.disabled = true; btn.textContent = "Menyimpan...";
+      const payload = {
+        sku: document.getElementById("sku").value.trim(),
+        category: document.getElementById("category").value.trim() || null,
+        name: document.getElementById("name").value.trim(),
+        image_url: document.getElementById("imageUrl").value.trim() || null,
+        stock: Number(document.getElementById("stock").value) || 0,
+        price_itemku: document.getElementById("priceItemku").value ? Number(document.getElementById("priceItemku").value) : null,
+        price_eldorado: document.getElementById("priceEldorado").value ? Number(document.getElementById("priceEldorado").value) : null,
+        itemku_url: document.getElementById("itemkuUrl").value.trim() || null,
+        eldorado_url: document.getElementById("eldoradoUrl").value.trim() || null,
+      };
+      try {
+        const res = await fetch(`${API_BASE}/api/products`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error("Gagal menyimpan data");
+        e.target.reset();
+        msg.style.color = "#34d399";
+        msg.textContent = "Berhasil! Produk sudah tampil di halaman utama.";
+      } catch (err) {
+        msg.style.color = "#f87171";
+        msg.textContent = "Error: " + err.message;
+      } finally {
+        btn.disabled = false; btn.textContent = "Publikasikan ke Storefront";
+      }
+    });
+  </script>
+</body>
+</html>
