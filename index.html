@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --bg: #090c12;
@@ -18,6 +19,7 @@
       --itemku: #f97316;
       --itemku-hover: #ea580c;
       --success: #10b981;
+      --danger: #f87171;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
     body { background: var(--bg); color: var(--text); line-height: 1.5; }
@@ -45,7 +47,7 @@
       padding: 20px; margin-bottom: 20px; text-align: center;
     }
     .hero-logo {
-      max-width: 340px; width: 100%; height: auto; border-radius: 12px;
+      max-width: 320px; width: 100%; height: auto; border-radius: 12px;
       margin: 0 auto 14px; display: block; border: 1px solid rgba(245, 184, 46, 0.25); background: #0d121c;
     }
     .hero p { color: var(--muted); font-size: 0.88rem; max-width: 540px; margin: 0 auto; }
@@ -56,7 +58,7 @@
     }
     .search-box:focus { outline: none; border-color: var(--gold); }
 
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
       overflow: hidden; display: flex; flex-direction: column;
@@ -72,22 +74,77 @@
       background: rgba(245, 184, 46, 0.14); color: var(--gold); font-weight: 600;
     }
     .stock { font-size: 0.75rem; font-weight: 700; color: var(--success); }
-    .stock.out { color: #f87171; }
+    .stock.out { color: var(--danger); }
     .title { font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; color: #fff; }
+
     .price-box {
       background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 12px; margin-bottom: 14px;
+      padding: 10px 12px; margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
     .price-box small { display: block; font-size: 0.72rem; color: var(--muted); }
-    .price-box strong { font-size: 1.08rem; color: var(--gold); }
+    .price-box strong { font-size: 1.05rem; color: var(--gold); }
+    .trend-pill {
+      font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+    }
+    .trend-down { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .trend-up { background: rgba(248, 113, 113, 0.16); color: #f87171; }
+    .trend-flat { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
 
+    .sparkline-box {
+      background: rgba(9, 12, 18, 0.65); border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 8px; margin-bottom: 12px; cursor: pointer;
+    }
+    .sparkline-head {
+      display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--muted); margin-bottom: 2px;
+    }
+    .sparkline-box svg { width: 100%; height: 34px; display: block; }
+
+    .btn-row { margin-top: auto; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
     .btn {
-      margin-top: auto; display: block; text-align: center; text-decoration: none;
-      padding: 11px 12px; border-radius: 8px; font-weight: 700; font-size: 0.88rem;
+      display: block; text-align: center; text-decoration: none;
+      padding: 11px 12px; border-radius: 8px; font-weight: 700; font-size: 0.86rem;
       background: var(--itemku); color: #fff;
     }
     .btn:hover { background: var(--itemku-hover); }
     .btn.disabled { background: #1e293b; color: #64748b; pointer-events: none; }
+    .btn-chart {
+      padding: 11px 12px; border-radius: 8px; border: 1px solid rgba(245, 184, 46, 0.4);
+      background: rgba(245, 184, 46, 0.12); color: var(--gold); font-weight: 700;
+      font-size: 0.82rem; cursor: pointer;
+    }
+
+    /* Modal Grafik Harga */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(4, 6, 10, 0.82);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid rgba(245, 184, 46, 0.35);
+      border-radius: 16px; max-width: 560px; width: 100%; padding: 18px;
+    }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px;
+    }
+    .modal-head h3 { font-size: 1.05rem; color: var(--gold); }
+    .modal-head small { color: var(--muted); font-size: 0.78rem; }
+    .close-btn {
+      background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 10px; font-weight: 700; cursor: pointer;
+    }
+    .chart-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;
+    }
+    .stat-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    }
+    .stat-card span { display: block; font-size: 0.68rem; color: var(--muted); }
+    .stat-card strong { font-size: 0.85rem; color: #fff; }
+    .canvas-wrap {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; height: 230px; position: relative;
+    }
 
     .state-msg { text-align: center; padding: 48px 16px; color: var(--muted); grid-column: 1 / -1; }
     footer {
@@ -125,11 +182,153 @@
     </footer>
   </div>
 
+  <!-- Modal Grafik Perubahan Harga -->
+  <div class="modal-backdrop" id="chartModal">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h3 id="modalTitle">Grafik Perubahan Harga</h3>
+          <small id="modalSub">Riwayat harga Itemku (IDR)</small>
+        </div>
+        <button class="close-btn" id="closeModal">Tutup</button>
+      </div>
+      <div class="chart-stats">
+        <div class="stat-card"><span>Harga Terendah</span><strong id="statMin">-</strong></div>
+        <div class="stat-card"><span>Harga Tertinggi</span><strong id="statMax">-</strong></div>
+        <div class="stat-card"><span>Harga Sekarang</span><strong id="statNow">-</strong></div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="priceChartCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+
   <script>
     const API_BASE = "https://rapuneo-api.danarasyah11-31a.workers.dev";
     const catalogGrid = document.getElementById("catalogGrid");
     const searchInput = document.getElementById("searchInput");
+    const chartModal = document.getElementById("chartModal");
     let products = [];
+    let historyMap = {};
+    let activeChart = null;
+
+    function formatRp(val) {
+      return val != null ? "Rp " + Number(val).toLocaleString("id-ID") : "-";
+    }
+
+    function buildSparklineSvg(points) {
+      if (!points || points.length === 0) return "";
+      const vals = points.length === 1 ? [points[0].price_itemku, points[0].price_itemku] : points.map(x => Number(x.price_itemku));
+      const min = Math.min(...vals);
+      const max = Math.max(...vals);
+      const span = max - min || 1;
+      const w = 220, h = 30, pad = 4;
+
+      const coords = vals.map((v, i) => {
+        const x = pad + (i / (vals.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((v - min) / span) * (h - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+
+      const last = vals[vals.length - 1];
+      const prev = vals[vals.length - 2];
+      const stroke = last < prev ? "#34d399" : last > prev ? "#f87171" : "#f5b82e";
+
+      return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+        <polyline fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${coords}" />
+      </svg>`;
+    }
+
+    function getTrendBadge(points) {
+      if (!points || points.length < 2) return `<span class="trend-pill trend-flat">Stabil</span>`;
+      const last = Number(points[points.length - 1].price_itemku);
+      const prev = Number(points[points.length - 2].price_itemku);
+      if (last < prev) {
+        const pct = Math.round(((prev - last) / prev) * 100);
+        return `<span class="trend-pill trend-down">▼ Turun ${pct}%</span>`;
+      }
+      if (last > prev) {
+        const pct = Math.round(((last - prev) / prev) * 100);
+        return `<span class="trend-pill trend-up">▲ Naik ${pct}%</span>`;
+      }
+      return `<span class="trend-pill trend-flat">Stabil</span>`;
+    }
+
+    function openPriceChart(productId) {
+      const product = products.find(p => p.id === productId);
+      if (!product) return;
+
+      let pts = historyMap[productId] || [];
+      if (pts.length === 0 && product.price_itemku != null) {
+        pts = [{ price_itemku: product.price_itemku, recorded_at: product.updated_at || new Date().toISOString() }];
+      }
+
+      const labels = pts.map(item => {
+        const d = new Date(item.recorded_at);
+        return d.toLocaleDateString("id-ID", { day: "2-digit", month: "short" }) + " " +
+               d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      });
+      const values = pts.map(item => Number(item.price_itemku));
+
+      const minVal = values.length ? Math.min(...values) : null;
+      const maxVal = values.length ? Math.max(...values) : null;
+      const nowVal = values.length ? values[values.length - 1] : product.price_itemku;
+
+      document.getElementById("modalTitle").textContent = product.name;
+      document.getElementById("modalSub").textContent = `${pts.length} catatan harga tercatat di Itemku`;
+      document.getElementById("statMin").textContent = formatRp(minVal);
+      document.getElementById("statMax").textContent = formatRp(maxVal);
+      document.getElementById("statNow").textContent = formatRp(nowVal);
+
+      chartModal.classList.add("open");
+
+      const ctx = document.getElementById("priceChartCanvas").getContext("2d");
+      if (activeChart) activeChart.destroy();
+
+      activeChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [{
+            label: "Harga Itemku (Rp)",
+            data: values,
+            borderColor: "#f5b82e",
+            backgroundColor: "rgba(245, 184, 46, 0.16)",
+            borderWidth: 2.5,
+            pointBackgroundColor: "#f97316",
+            pointRadius: 4,
+            tension: 0.25,
+            fill: true,
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) => " " + formatRp(c.parsed.y)
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { color: "rgba(36,43,61,0.5)" } },
+            y: {
+              ticks: {
+                color: "#94a3b8",
+                font: { size: 10 },
+                callback: (v) => "Rp " + Number(v).toLocaleString("id-ID")
+              },
+              grid: { color: "rgba(36,43,61,0.5)" }
+            }
+          }
+        }
+      });
+    }
+
+    document.getElementById("closeModal").addEventListener("click", () => chartModal.classList.remove("open"));
+    chartModal.addEventListener("click", (e) => { if (e.target === chartModal) chartModal.classList.remove("open"); });
 
     async function loadSettings() {
       try {
@@ -150,9 +349,7 @@
           document.getElementById("headerLogo").src = s.logo_url;
           document.getElementById("heroLogo").src = s.logo_url;
         }
-      } catch {
-        // Pakai nilai bawaan jika gagal memuat pengaturan
-      }
+      } catch {}
     }
 
     function renderList(items) {
@@ -162,6 +359,7 @@
       }
       catalogGrid.innerHTML = items.map(p => {
         const ready = (p.stock ?? 0) > 0 && p.itemku_url;
+        const pts = historyMap[p.id] || (p.price_itemku != null ? [{ price_itemku: p.price_itemku }] : []);
         const imgContent = p.image_url
           ? `<img src="${p.image_url}" alt="${p.name}" class="card-img" />`
           : `<div class="card-img">🎮 ${p.category || "ITEMKU DIGITAL"}</div>`;
@@ -176,12 +374,25 @@
               </div>
               <h2 class="title">${p.name}</h2>
               <div class="price-box">
-                <small>Harga Itemku</small>
-                <strong>${p.price_itemku ? "Rp " + Number(p.price_itemku).toLocaleString("id-ID") : "Cek di Itemku"}</strong>
+                <div>
+                  <small>Harga Itemku</small>
+                  <strong>${p.price_itemku ? formatRp(p.price_itemku) : "Cek di Itemku"}</strong>
+                </div>
+                ${getTrendBadge(pts)}
               </div>
-              <a href="${ready ? p.itemku_url : "#"}" ${ready ? 'target="_blank" rel="noopener"' : ""} class="btn ${ready ? "" : "disabled"}">
-                ${ready ? "Beli via Itemku" : "Belum Tersedia"}
-              </a>
+              <div class="sparkline-box" onclick="openPriceChart('${p.id}')">
+                <div class="sparkline-head">
+                  <span>Tren Harga (${pts.length} titik)</span>
+                  <span style="color:#f5b82e;">Tap detail →</span>
+                </div>
+                ${buildSparklineSvg(pts)}
+              </div>
+              <div class="btn-row">
+                <a href="${ready ? p.itemku_url : "#"}" ${ready ? 'target="_blank" rel="noopener"' : ""} class="btn ${ready ? "" : "disabled"}">
+                  ${ready ? "Beli via Itemku" : "Belum Tersedia"}
+                </a>
+                <button class="btn-chart" onclick="openPriceChart('${p.id}')">📈 Grafik</button>
+              </div>
             </div>
           </article>
         `;
@@ -190,9 +401,21 @@
 
     async function loadData() {
       try {
-        const res = await fetch(`${API_BASE}/api/products`);
-        const data = await res.json();
-        products = Array.isArray(data) ? data : [];
+        const [prodRes, histRes] = await Promise.all([
+          fetch(`${API_BASE}/api/products`),
+          fetch(`${API_BASE}/api/price-history`)
+        ]);
+        const prodData = await prodRes.json();
+        const histData = await histRes.json();
+
+        products = Array.isArray(prodData) ? prodData : [];
+        historyMap = {};
+        if (Array.isArray(histData)) {
+          for (const row of histData) {
+            if (!historyMap[row.product_id]) historyMap[row.product_id] = [];
+            historyMap[row.product_id].push(row);
+          }
+        }
         renderList(products);
       } catch {
         catalogGrid.innerHTML = '<div class="state-msg">Gagal memuat produk. Periksa koneksi jaringan kamu.</div>';
