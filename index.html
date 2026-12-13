@@ -3,136 +3,130 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RAPUNEO Store — Official Digital Gaming Marketplace</title>
+  <title>RAPUNEO — Itemku Storefront</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #090d16;
-      --surface: #111827;
-      --surface-hover: #1a2336;
-      --border: #1e293b;
-      --text: #f1f5f9;
+      --bg: #090c12;
+      --surface: #111622;
+      --border: #242b3d;
+      --text: #f8fafc;
       --muted: #94a3b8;
-      --accent: #3b82f6;
+      --gold: #f5b82e;
+      --gold-hover: #eab308;
       --itemku: #f97316;
       --itemku-hover: #ea580c;
-      --eldorado: #eab308;
-      --eldorado-hover: #ca8a04;
       --success: #10b981;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
     body { background: var(--bg); color: var(--text); line-height: 1.5; }
-    .container { max-width: 1080px; margin: 0 auto; padding: 16px; }
+    .container { max-width: 1040px; margin: 0 auto; padding: 16px; }
 
-    /* Navbar & Hero */
-    nav {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 14px 0; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+    /* Header */
+    header {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 12px 0 18px; border-bottom: 1px solid var(--border); margin-bottom: 22px;
     }
-    .logo { font-size: 1.35rem; font-weight: 800; letter-spacing: 2px; color: #fff; }
-    .logo span { color: var(--accent); }
-    .nav-badge {
-      font-size: 0.75rem; padding: 5px 10px; border-radius: 999px;
-      background: rgba(16, 185, 129, 0.12); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3);
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img {
+      width: 52px; height: 52px; object-fit: cover; border-radius: 10px;
+      border: 1px solid rgba(245, 184, 46, 0.45);
+    }
+    .brand-title { font-family: 'Cinzel', serif; font-size: 1.25rem; font-weight: 800; color: var(--gold); letter-spacing: 1.5px; }
+    .brand-sub { font-size: 0.72rem; color: var(--muted); }
+    .badge-itemku {
+      font-size: 0.75rem; font-weight: 700; padding: 6px 12px; border-radius: 999px;
+      background: rgba(249, 115, 22, 0.14); color: #fb923c; border: 1px solid rgba(249, 115, 22, 0.35);
+      white-space: nowrap;
     }
 
+    /* Banner Logo */
     .hero {
-      text-align: center; padding: 28px 16px; margin-bottom: 24px;
-      background: linear-gradient(135deg, #111827 0%, #0f172a 100%);
-      border: 1px solid var(--border); border-radius: 16px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; margin-bottom: 20px; text-align: center;
     }
-    .hero h1 { font-size: 1.6rem; margin-bottom: 8px; letter-spacing: 0.5px; }
-    .hero p { color: var(--muted); font-size: 0.9rem; max-width: 560px; margin: 0 auto 16px; }
-    .trust-pills { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
-    .pill {
-      font-size: 0.75rem; padding: 4px 10px; border-radius: 6px;
-      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    .hero-logo {
+      max-width: 340px; width: 100%; height: auto; border-radius: 12px;
+      margin: 0 auto 14px; display: block; border: 1px solid rgba(245, 184, 46, 0.25);
     }
+    .hero p { color: var(--muted); font-size: 0.88rem; max-width: 540px; margin: 0 auto; }
 
-    /* Search & Filter */
-    .toolbar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    /* Search */
     .search-box {
-      flex: 1; min-width: 200px; padding: 11px 14px; border-radius: 10px;
+      width: 100%; padding: 12px 14px; border-radius: 10px; margin-bottom: 20px;
       border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.9rem;
     }
-    .search-box:focus { outline: none; border-color: var(--accent); }
+    .search-box:focus { outline: none; border-color: var(--gold); }
 
-    /* Product Grid */
-    .grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px;
-    }
+    /* Product Cards */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 16px; }
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-      overflow: hidden; display: flex; flex-direction: column; transition: transform 0.15s;
+      overflow: hidden; display: flex; flex-direction: column;
     }
-    .card:hover { border-color: #334155; transform: translateY(-2px); }
     .card-img {
-      width: 100%; height: 150px; object-fit: cover; background: #0f172a;
-      display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 0.85rem;
+      width: 100%; height: 155px; object-fit: cover; background: #0d121c;
+      display: flex; align-items: center; justify-content: center; color: var(--gold); font-weight: 700; font-size: 0.85rem;
     }
     .card-body { padding: 16px; flex: 1; display: flex; flex-direction: column; }
     .meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .cat {
-      font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.8px;
-      padding: 3px 8px; border-radius: 6px; background: rgba(59, 130, 246, 0.15); color: #60a5fa;
+      font-size: 0.72rem; padding: 3px 8px; border-radius: 6px;
+      background: rgba(245, 184, 46, 0.14); color: var(--gold); font-weight: 600;
     }
-    .stock { font-size: 0.75rem; color: var(--success); font-weight: 600; }
-    .stock.out { color: #ef4444; }
-    .title { font-size: 1.05rem; font-weight: 700; margin-bottom: 12px; color: #fff; }
-
-    .prices {
+    .stock { font-size: 0.75rem; font-weight: 700; color: var(--success); }
+    .stock.out { color: #f87171; }
+    .title { font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; color: #fff; }
+    .price-box {
       background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px; margin-bottom: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      padding: 10px 12px; margin-bottom: 14px;
     }
-    .price-item small { display: block; font-size: 0.7rem; color: var(--muted); }
-    .price-item strong { font-size: 0.95rem; color: #fff; }
+    .price-box small { display: block; font-size: 0.72rem; color: var(--muted); }
+    .price-box strong { font-size: 1.08rem; color: var(--gold); }
 
-    .actions { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
     .btn {
-      display: block; text-align: center; text-decoration: none; padding: 10px 12px;
-      border-radius: 8px; font-weight: 700; font-size: 0.85rem; transition: opacity 0.15s;
+      margin-top: auto; display: block; text-align: center; text-decoration: none;
+      padding: 11px 12px; border-radius: 8px; font-weight: 700; font-size: 0.88rem;
+      background: var(--itemku); color: #fff;
     }
-    .btn-itemku { background: var(--itemku); color: #fff; }
-    .btn-itemku:hover { background: var(--itemku-hover); }
-    .btn-eldorado { background: var(--eldorado); color: #090d16; }
-    .btn-eldorado:hover { background: var(--eldorado-hover); }
-    .btn-disabled {
-      background: #1e293b; color: #64748b; pointer-events: none; cursor: not-allowed;
-    }
+    .btn:hover { background: var(--itemku-hover); }
+    .btn.disabled { background: #1e293b; color: #64748b; pointer-events: none; }
 
     .state-msg { text-align: center; padding: 48px 16px; color: var(--muted); grid-column: 1 / -1; }
     footer {
-      text-align: center; padding: 28px 16px; margin-top: 32px;
-      border-top: 1px solid var(--border); color: var(--muted); font-size: 0.8rem;
+      text-align: center; padding: 24px 12px; margin-top: 28px;
+      border-top: 1px solid var(--border); color: var(--muted); font-size: 0.78rem;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <nav>
-      <div class="logo">RAPU<span>NEO</span></div>
-      <div class="nav-badge">● Verified Seller Storefront</div>
-    </nav>
+    <header>
+      <div class="brand">
+        <img src="logo-rapuneo.jpg" alt="Logo RAPUNEO" />
+        <div>
+          <div class="brand-title">RAPUNEO</div>
+          <div class="brand-sub">Itemku Official Storefront</div>
+        </div>
+      </div>
+      <div class="badge-itemku">● Fokus Itemku (IDR)</div>
+    </header>
 
     <section class="hero">
-      <h1>TRADE BEYOND LIMITS</h1>
-      <p>Pilih item digital favoritmu dan selesaikan transaksi dengan aman melalui proteksi resmi <strong>Itemku (IDR)</strong> atau <strong>Eldorado.gg (USD)</strong>.</p>
-      <div class="trust-pills">
-        <span class="pill">⚡ Pengiriman Cepat</span>
-        <span class="pill">🛡️ 100% Transaksi Aman via Escrow</span>
-        <span class="pill">🌏 Mendukung Pembayaran Lokal & Global</span>
-      </div>
+      <img src="logo-rapuneo.jpg" alt="RAPUNEO Global Digital Marketplace" class="hero-logo" />
+      <p>Pilih item digital yang kamu mau di katalog RAPUNEO, lalu selesaikan pembayaran dengan aman langsung di lapak resmi <strong>Itemku</strong>.</p>
     </section>
 
-    <div class="toolbar">
-      <input type="text" id="searchInput" class="search-box" placeholder="Cari nama item atau game..." />
-    </div>
+    <input type="text" id="searchInput" class="search-box" placeholder="Cari nama item atau game..." />
 
     <main class="grid" id="catalogGrid">
-      <div class="state-msg">Memuat katalog produk RAPUNEO...</div>
+      <div class="state-msg">Memuat katalog Itemku RAPUNEO...</div>
     </main>
 
     <footer>
-      &copy; 2026 RAPUNEO Store. Checkout diproses resmi melalui Itemku & Eldorado.gg.
+      &copy; 2026 RAPUNEO • Transaksi aman melalui Itemku.
     </footer>
   </div>
 
@@ -140,78 +134,61 @@
     const API_BASE = "https://rapuneo-api.danarasyah11-31a.workers.dev";
     const catalogGrid = document.getElementById("catalogGrid");
     const searchInput = document.getElementById("searchInput");
-    let allProducts = [];
+    let products = [];
 
-    function renderProducts(items) {
+    function renderList(items) {
       if (!items || items.length === 0) {
-        catalogGrid.innerHTML = '<div class="state-msg">Belum ada produk yang tersedia saat ini.</div>';
+        catalogGrid.innerHTML = '<div class="state-msg">Belum ada produk Itemku yang ditampilkan.</div>';
         return;
       }
-
       catalogGrid.innerHTML = items.map(p => {
-        const inStock = (p.stock ?? 0) > 0;
-        const imgHtml = p.image_url
+        const ready = (p.stock ?? 0) > 0 && p.itemku_url;
+        const imgContent = p.image_url
           ? `<img src="${p.image_url}" alt="${p.name}" class="card-img" />`
-          : `<div class="card-img">🎮 ${p.category || "DIGITAL ITEM"}</div>`;
-
-        const itemkuBtn = p.itemku_url && inStock
-          ? `<a href="${p.itemku_url}" target="_blank" rel="noopener" class="btn btn-itemku">Beli via Itemku (Indonesia)</a>`
-          : `<span class="btn btn-disabled">Itemku Tidak Tersedia</span>`;
-
-        const eldoradoBtn = p.eldorado_url && inStock
-          ? `<a href="${p.eldorado_url}" target="_blank" rel="noopener" class="btn btn-eldorado">Buy via Eldorado (Global)</a>`
-          : `<span class="btn btn-disabled">Eldorado Unavailable</span>`;
+          : `<div class="card-img">🎮 ${p.category || "ITEMKU DIGITAL"}</div>`;
 
         return `
           <article class="card">
-            ${imgHtml}
+            ${imgContent}
             <div class="card-body">
               <div class="meta">
-                <span class="cat">${p.category || "Item"}</span>
-                <span class="stock ${inStock ? "" : "out"}">${inStock ? "Stok: " + p.stock : "Stok Habis"}</span>
+                <span class="cat">${p.category || "Itemku"}</span>
+                <span class="stock ${(p.stock ?? 0) > 0 ? "" : "out"}">${(p.stock ?? 0) > 0 ? "Stok: " + p.stock : "Habis"}</span>
               </div>
               <h2 class="title">${p.name}</h2>
-              <div class="prices">
-                <div class="price-item">
-                  <small>Harga Itemku</small>
-                  <strong>${p.price_itemku ? "Rp " + Number(p.price_itemku).toLocaleString("id-ID") : "-"}</strong>
-                </div>
-                <div class="price-item">
-                  <small>Harga Eldorado</small>
-                  <strong>${p.price_eldorado ? "$" + Number(p.price_eldorado).toFixed(2) : "-"}</strong>
-                </div>
+              <div class="price-box">
+                <small>Harga Itemku</small>
+                <strong>${p.price_itemku ? "Rp " + Number(p.price_itemku).toLocaleString("id-ID") : "Cek di Itemku"}</strong>
               </div>
-              <div class="actions">
-                ${itemkuBtn}
-                ${eldoradoBtn}
-              </div>
+              <a href="${ready ? p.itemku_url : "#"}" ${ready ? 'target="_blank" rel="noopener"' : ""} class="btn ${ready ? "" : "disabled"}">
+                ${ready ? "Beli via Itemku" : "Belum Tersedia"}
+              </a>
             </div>
           </article>
         `;
       }).join("");
     }
 
-    async function loadCatalog() {
+    async function loadData() {
       try {
         const res = await fetch(`${API_BASE}/api/products`);
         const data = await res.json();
-        allProducts = Array.isArray(data) ? data : [];
-        renderProducts(allProducts);
+        products = Array.isArray(data) ? data : [];
+        renderList(products);
       } catch {
-        catalogGrid.innerHTML = '<div class="state-msg">Gagal memuat katalog. Periksa koneksi internet kamu.</div>';
+        catalogGrid.innerHTML = '<div class="state-msg">Gagal memuat produk. Periksa koneksi jaringan kamu.</div>';
       }
     }
 
     searchInput.addEventListener("input", (e) => {
       const q = e.target.value.toLowerCase().trim();
-      const filtered = allProducts.filter(p =>
+      renderList(products.filter(p =>
         (p.name && p.name.toLowerCase().includes(q)) ||
         (p.category && p.category.toLowerCase().includes(q))
-      );
-      renderProducts(filtered);
+      ));
     });
 
-    loadCatalog();
+    loadData();
   </script>
 </body>
 </html>
