@@ -3,238 +3,215 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RAPUNEO — Multi-Marketplace Seller Control Center</title>
+  <title>RAPUNEO Store — Official Digital Gaming Marketplace</title>
   <style>
     :root {
-      --bg: #0b0f19;
-      --card: #131a2a;
-      --border: #1f2a40;
-      --text: #e2e8f0;
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-hover: #1a2336;
+      --border: #1e293b;
+      --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #3b82f6;
-      --accent-hover: #2563eb;
+      --itemku: #f97316;
+      --itemku-hover: #ea580c;
+      --eldorado: #eab308;
+      --eldorado-hover: #ca8a04;
       --success: #10b981;
-      --danger: #ef4444;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 16px; line-height: 1.5; }
-    .container { max-width: 960px; margin: 0 auto; }
-    header {
-      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
-      gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
-    }
-    .brand h1 { font-size: 1.4rem; letter-spacing: 1.5px; color: #fff; }
-    .brand p { font-size: 0.75rem; color: var(--accent); font-weight: 600; letter-spacing: 1px; }
-    .status-badge {
-      display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;
-      border-radius: 999px; background: var(--card); border: 1px solid var(--border); font-size: 0.8rem;
-    }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-    .dot.online { background: var(--success); box-shadow: 0 0 8px var(--success); }
-    .dot.offline { background: var(--danger); }
+    body { background: var(--bg); color: var(--text); line-height: 1.5; }
+    .container { max-width: 1080px; margin: 0 auto; padding: 16px; }
 
-    .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
-    @media (min-width: 768px) { .grid { grid-template-columns: 340px 1fr; } }
+    /* Navbar & Hero */
+    nav {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 0; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+    }
+    .logo { font-size: 1.35rem; font-weight: 800; letter-spacing: 2px; color: #fff; }
+    .logo span { color: var(--accent); }
+    .nav-badge {
+      font-size: 0.75rem; padding: 5px 10px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3);
+    }
 
+    .hero {
+      text-align: center; padding: 28px 16px; margin-bottom: 24px;
+      background: linear-gradient(135deg, #111827 0%, #0f172a 100%);
+      border: 1px solid var(--border); border-radius: 16px;
+    }
+    .hero h1 { font-size: 1.6rem; margin-bottom: 8px; letter-spacing: 0.5px; }
+    .hero p { color: var(--muted); font-size: 0.9rem; max-width: 560px; margin: 0 auto 16px; }
+    .trust-pills { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      font-size: 0.75rem; padding: 4px 10px; border-radius: 6px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    }
+
+    /* Search & Filter */
+    .toolbar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .search-box {
+      flex: 1; min-width: 200px; padding: 11px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.9rem;
+    }
+    .search-box:focus { outline: none; border-color: var(--accent); }
+
+    /* Product Grid */
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px;
+    }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      overflow: hidden; display: flex; flex-direction: column; transition: transform 0.15s;
     }
-    .card h2 { font-size: 1rem; margin-bottom: 14px; color: #fff; }
+    .card:hover { border-color: #334155; transform: translateY(-2px); }
+    .card-img {
+      width: 100%; height: 150px; object-fit: cover; background: #0f172a;
+      display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 0.85rem;
+    }
+    .card-body { padding: 16px; flex: 1; display: flex; flex-direction: column; }
+    .meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .cat {
+      font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.8px;
+      padding: 3px 8px; border-radius: 6px; background: rgba(59, 130, 246, 0.15); color: #60a5fa;
+    }
+    .stock { font-size: 0.75rem; color: var(--success); font-weight: 600; }
+    .stock.out { color: #ef4444; }
+    .title { font-size: 1.05rem; font-weight: 700; margin-bottom: 12px; color: #fff; }
 
-    .form-group { margin-bottom: 12px; }
-    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
-    input {
-      width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--bg); color: #fff; font-size: 0.9rem;
+    .prices {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; margin-bottom: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
     }
-    input:focus { outline: none; border-color: var(--accent); }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .price-item small { display: block; font-size: 0.7rem; color: var(--muted); }
+    .price-item strong { font-size: 0.95rem; color: #fff; }
 
-    button {
-      width: 100%; padding: 11px; border: none; border-radius: 8px;
-      background: var(--accent); color: #fff; font-weight: 600; font-size: 0.9rem; cursor: pointer;
+    .actions { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+    .btn {
+      display: block; text-align: center; text-decoration: none; padding: 10px 12px;
+      border-radius: 8px; font-weight: 700; font-size: 0.85rem; transition: opacity 0.15s;
     }
-    button:hover { background: var(--accent-hover); }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-itemku { background: var(--itemku); color: #fff; }
+    .btn-itemku:hover { background: var(--itemku-hover); }
+    .btn-eldorado { background: var(--eldorado); color: #090d16; }
+    .btn-eldorado:hover { background: var(--eldorado-hover); }
+    .btn-disabled {
+      background: #1e293b; color: #64748b; pointer-events: none; cursor: not-allowed;
+    }
 
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
-    .tag {
-      display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem;
-      background: rgba(59, 130, 246, 0.15); color: #60a5fa;
+    .state-msg { text-align: center; padding: 48px 16px; color: var(--muted); grid-column: 1 / -1; }
+    footer {
+      text-align: center; padding: 28px 16px; margin-top: 32px;
+      border-top: 1px solid var(--border); color: var(--muted); font-size: 0.8rem;
     }
-    .empty { text-align: center; color: var(--muted); padding: 24px 8px; font-size: 0.85rem; }
-    .toast {
-      margin-top: 10px; font-size: 0.8rem; padding: 8px 10px; border-radius: 6px; display: none;
-    }
-    .toast.ok { display: block; background: rgba(16, 185, 129, 0.15); color: #34d399; }
-    .toast.err { display: block; background: rgba(239, 68, 68, 0.15); color: #f87171; }
   </style>
 </head>
 <body>
   <div class="container">
-    <header>
-      <div class="brand">
-        <h1>RAPUNEO</h1>
-        <p>TRADE BEYOND LIMITS • SELLER CONTROL CENTER</p>
-      </div>
-      <div class="status-badge">
-        <span class="dot" id="apiDot"></span>
-        <span id="apiStatus">Menghubungkan API...</span>
-      </div>
-    </header>
+    <nav>
+      <div class="logo">RAPU<span>NEO</span></div>
+      <div class="nav-badge">● Verified Seller Storefront</div>
+    </nav>
 
-    <div class="grid">
-      <!-- Form Tambah Produk -->
-      <section class="card">
-        <h2>+ Tambah Produk Lintas Marketplace</h2>
-        <form id="productForm">
-          <div class="form-group">
-            <label for="sku">Kode SKU (Unik)</label>
-            <input type="text" id="sku" placeholder="Contoh: RBLX-PET-01" required />
-          </div>
-          <div class="form-group">
-            <label for="name">Nama Produk</label>
-            <input type="text" id="name" placeholder="Contoh: Mythical Pet Bundle" required />
-          </div>
-          <div class="row-2">
-            <div class="form-group">
-              <label for="category">Kategori</label>
-              <input type="text" id="category" placeholder="In-Game Item" />
-            </div>
-            <div class="form-group">
-              <label for="stock">Stok</label>
-              <input type="number" id="stock" value="1" min="0" required />
-            </div>
-          </div>
-          <div class="row-2">
-            <div class="form-group">
-              <label for="priceItemku">Harga Itemku (Rp)</label>
-              <input type="number" id="priceItemku" placeholder="15000" min="0" />
-            </div>
-            <div class="form-group">
-              <label for="priceEldorado">Harga Eldorado ($)</label>
-              <input type="number" step="0.01" id="priceEldorado" placeholder="1.25" min="0" />
-            </div>
-          </div>
-          <button type="submit" id="submitBtn">Simpan ke Database</button>
-          <div class="toast" id="formToast"></div>
-        </form>
-      </section>
+    <section class="hero">
+      <h1>TRADE BEYOND LIMITS</h1>
+      <p>Pilih item digital favoritmu dan selesaikan transaksi dengan aman melalui proteksi resmi <strong>Itemku (IDR)</strong> atau <strong>Eldorado.gg (USD)</strong>.</p>
+      <div class="trust-pills">
+        <span class="pill">⚡ Pengiriman Cepat</span>
+        <span class="pill">🛡️ 100% Transaksi Aman via Escrow</span>
+        <span class="pill">🌏 Mendukung Pembayaran Lokal & Global</span>
+      </div>
+    </section>
 
-      <!-- Daftar Produk -->
-      <section class="card">
-        <h2>Daftar Produk Tersinkronisasi</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>SKU / Produk</th>
-                <th>Stok</th>
-                <th>Itemku</th>
-                <th>Eldorado</th>
-              </tr>
-            </thead>
-            <tbody id="productList">
-              <tr><td colspan="4" class="empty">Memuat data dari Supabase...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+    <div class="toolbar">
+      <input type="text" id="searchInput" class="search-box" placeholder="Cari nama item atau game..." />
     </div>
+
+    <main class="grid" id="catalogGrid">
+      <div class="state-msg">Memuat katalog produk RAPUNEO...</div>
+    </main>
+
+    <footer>
+      &copy; 2026 RAPUNEO Store. Checkout diproses resmi melalui Itemku & Eldorado.gg.
+    </footer>
   </div>
 
   <script>
     const API_BASE = "https://rapuneo-api.danarasyah11-31a.workers.dev";
+    const catalogGrid = document.getElementById("catalogGrid");
+    const searchInput = document.getElementById("searchInput");
+    let allProducts = [];
 
-    const apiDot = document.getElementById("apiDot");
-    const apiStatus = document.getElementById("apiStatus");
-    const productList = document.getElementById("productList");
-    const productForm = document.getElementById("productForm");
-    const submitBtn = document.getElementById("submitBtn");
-    const formToast = document.getElementById("formToast");
-
-    function showToast(msg, isError = false) {
-      formToast.textContent = msg;
-      formToast.className = "toast " + (isError ? "err" : "ok");
-      setTimeout(() => { formToast.className = "toast"; }, 4000);
-    }
-
-    async function checkHealth() {
-      try {
-        const res = await fetch(`${API_BASE}/api/health`);
-        if (!res.ok) throw new Error();
-        apiDot.className = "dot online";
-        apiStatus.textContent = "API & Supabase Online";
-      } catch {
-        apiDot.className = "dot offline";
-        apiStatus.textContent = "API Offline (Cek DNS / 1.1.1.1)";
+    function renderProducts(items) {
+      if (!items || items.length === 0) {
+        catalogGrid.innerHTML = '<div class="state-msg">Belum ada produk yang tersedia saat ini.</div>';
+        return;
       }
+
+      catalogGrid.innerHTML = items.map(p => {
+        const inStock = (p.stock ?? 0) > 0;
+        const imgHtml = p.image_url
+          ? `<img src="${p.image_url}" alt="${p.name}" class="card-img" />`
+          : `<div class="card-img">🎮 ${p.category || "DIGITAL ITEM"}</div>`;
+
+        const itemkuBtn = p.itemku_url && inStock
+          ? `<a href="${p.itemku_url}" target="_blank" rel="noopener" class="btn btn-itemku">Beli via Itemku (Indonesia)</a>`
+          : `<span class="btn btn-disabled">Itemku Tidak Tersedia</span>`;
+
+        const eldoradoBtn = p.eldorado_url && inStock
+          ? `<a href="${p.eldorado_url}" target="_blank" rel="noopener" class="btn btn-eldorado">Buy via Eldorado (Global)</a>`
+          : `<span class="btn btn-disabled">Eldorado Unavailable</span>`;
+
+        return `
+          <article class="card">
+            ${imgHtml}
+            <div class="card-body">
+              <div class="meta">
+                <span class="cat">${p.category || "Item"}</span>
+                <span class="stock ${inStock ? "" : "out"}">${inStock ? "Stok: " + p.stock : "Stok Habis"}</span>
+              </div>
+              <h2 class="title">${p.name}</h2>
+              <div class="prices">
+                <div class="price-item">
+                  <small>Harga Itemku</small>
+                  <strong>${p.price_itemku ? "Rp " + Number(p.price_itemku).toLocaleString("id-ID") : "-"}</strong>
+                </div>
+                <div class="price-item">
+                  <small>Harga Eldorado</small>
+                  <strong>${p.price_eldorado ? "$" + Number(p.price_eldorado).toFixed(2) : "-"}</strong>
+                </div>
+              </div>
+              <div class="actions">
+                ${itemkuBtn}
+                ${eldoradoBtn}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
     }
 
-    async function loadProducts() {
+    async function loadCatalog() {
       try {
         const res = await fetch(`${API_BASE}/api/products`);
         const data = await res.json();
-        if (!Array.isArray(data) || data.length === 0) {
-          productList.innerHTML = '<tr><td colspan="4" class="empty">Belum ada produk. Tambahkan produk pertama di samping.</td></tr>';
-          return;
-        }
-        productList.innerHTML = data.map(p => `
-          <tr>
-            <td>
-              <span class="tag">${p.sku}</span><br/>
-              <strong>${p.name}</strong>
-            </td>
-            <td>${p.stock ?? 0}</td>
-            <td>${p.price_itemku ? "Rp " + Number(p.price_itemku).toLocaleString("id-ID") : "-"}</td>
-            <td>${p.price_eldorado ? "$" + Number(p.price_eldorado).toFixed(2) : "-"}</td>
-          </tr>
-        `).join("");
+        allProducts = Array.isArray(data) ? data : [];
+        renderProducts(allProducts);
       } catch {
-        productList.innerHTML = '<tr><td colspan="4" class="empty">Gagal memuat produk. Pastikan koneksi API aktif.</td></tr>';
+        catalogGrid.innerHTML = '<div class="state-msg">Gagal memuat katalog. Periksa koneksi internet kamu.</div>';
       }
     }
 
-    productForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Menyimpan...";
-
-      const payload = {
-        sku: document.getElementById("sku").value.trim(),
-        name: document.getElementById("name").value.trim(),
-        category: document.getElementById("category").value.trim() || null,
-        stock: Number(document.getElementById("stock").value) || 0,
-        price_itemku: document.getElementById("priceItemku").value ? Number(document.getElementById("priceItemku").value) : null,
-        price_eldorado: document.getElementById("priceEldorado").value ? Number(document.getElementById("priceEldorado").value) : null,
-      };
-
-      try {
-        const res = await fetch(`${API_BASE}/api/products`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        const result = await res.json();
-        if (!res.ok) throw new Error(result.message || "Gagal menyimpan produk");
-
-        productForm.reset();
-        document.getElementById("stock").value = 1;
-        showToast("Produk berhasil disimpan ke Supabase!");
-        await loadProducts();
-      } catch (err) {
-        showToast("Error: " + err.message, true);
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Simpan ke Database";
-      }
+    searchInput.addEventListener("input", (e) => {
+      const q = e.target.value.toLowerCase().trim();
+      const filtered = allProducts.filter(p =>
+        (p.name && p.name.toLowerCase().includes(q)) ||
+        (p.category && p.category.toLowerCase().includes(q))
+      );
+      renderProducts(filtered);
     });
 
-    checkHealth();
-    loadProducts();
+    loadCatalog();
   </script>
 </body>
 </html>
