@@ -1,0 +1,71 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAPUNEO Dashboard</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:#eee;font-family:Arial,sans-serif}
+header{padding:20px;background:#191919;border-bottom:1px solid #9b7838}
+.logo{color:#d6ad59;font-size:25px;font-weight:bold;letter-spacing:3px}
+main{padding:20px;max-width:1000px;margin:auto}
+h2{font-size:19px}
+.subtitle{color:#999;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.card{background:#1d1d1d;border:1px solid #353535;border-radius:12px;padding:16px}
+.card h3{margin:0 0 10px;color:#d6ad59}
+.value{font-size:24px;font-weight:bold}
+.muted{color:#999;font-size:12px}
+.menu{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:15px}
+.menu button{background:#222;color:#eee;border:1px solid #494949;padding:16px;border-radius:10px;text-align:left;font-size:14px}
+.menu button:active{border-color:#d6ad59}
+.status{color:#e0b75d;font-size:12px}
+footer{text-align:center;color:#777;padding:30px;font-size:12px}
+@media(max-width:420px){main{padding:14px}.grid{gap:8px}.card{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">RAPUNEO</div>
+  <div class="muted">TRADE BEYOND LIMITS.</div>
+</header>
+
+<main>
+  <h2>Seller Control Center</h2>
+  <p class="subtitle">Pusat kendali marketplace lu.</p>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Itemku</h3>
+      <div class="status">Belum terhubung</div>
+    </div>
+    <div class="card">
+      <h3>Eldorado</h3>
+      <div class="status">Belum terhubung</div>
+    </div>
+    <div class="card">
+      <div class="muted">Total Pesanan</div>
+      <div class="value">0</div>
+    </div>
+    <div class="card">
+      <div class="muted">Total Penjualan</div>
+      <div class="value">Rp0</div>
+    </div>
+  </div>
+
+  <h2>Manajemen</h2>
+  <div class="menu">
+    <button>📦<br>Produk & Harga</button>
+    <button>🛒<br>Pesanan</button>
+    <button>💬<br>Customer Service</button>
+    <button>🤖<br>AI Assistant</button>
+    <button>📊<br>Laporan</button>
+    <button>⚙️<br>Pengaturan</button>
+  </div>
+</main>
+
+<footer>RAPUNEO © 2026 — Seller Dashboard</footer>
+</body>
+</html>
