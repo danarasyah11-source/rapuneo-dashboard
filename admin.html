@@ -3,18 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RAPUNEO Admin — Kelola Produk Itemku</title>
+  <title>RAPUNEO Admin — Pengaturan & Produk</title>
   <style>
     :root {
       --bg: #090c12; --card: #111622; --border: #242b3d;
       --text: #f8fafc; --muted: #94a3b8; --gold: #f5b82e;
-      --itemku: #f97316; --danger: #ef4444;
+      --itemku: #f97316; --save: #3b82f6;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
     body { background: var(--bg); color: var(--text); padding: 16px; }
     .container { max-width: 720px; margin: 0 auto; }
     .top { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
-    .top img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid rgba(245,184,46,0.4); }
+    .top img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid rgba(245,184,46,0.4); background: #0d121c; }
     .top h1 { font-size: 1.15rem; color: var(--gold); }
     .top p { font-size: 0.78rem; color: var(--muted); }
 
@@ -22,10 +22,15 @@
     .card h2 { font-size: 1rem; margin-bottom: 12px; }
     .fg { margin-bottom: 12px; }
     label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
-    input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: #fff; }
+    input, textarea {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg); color: #fff; font-size: 0.88rem;
+    }
+    textarea { min-height: 72px; resize: vertical; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-gold { width: 100%; padding: 11px; border: none; border-radius: 8px; background: var(--save); color: #fff; font-weight: 700; cursor: pointer; }
     .btn-save { width: 100%; padding: 11px; border: none; border-radius: 8px; background: var(--itemku); color: #fff; font-weight: 700; cursor: pointer; }
-    .msg { margin-top: 10px; font-size: 0.82rem; }
+    .msg { margin-top: 8px; font-size: 0.82rem; }
 
     .prod-item {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
@@ -34,7 +39,7 @@
     .prod-item:last-child { border-bottom: none; }
     .prod-meta small { color: var(--muted); font-size: 0.75rem; }
     .btn-del {
-      padding: 7px 12px; border: none; border-radius: 8px; background: rgba(239,68,68,0.18);
+      padding: 7px 12px; border-radius: 8px; background: rgba(239,68,68,0.18);
       color: #f87171; border: 1px solid rgba(239,68,68,0.4); font-weight: 700; font-size: 0.78rem; cursor: pointer;
     }
   </style>
@@ -42,13 +47,32 @@
 <body>
   <div class="container">
     <div class="top">
-      <img src="logo-rapuneo.jpg" alt="Logo RAPUNEO" />
+      <img id="adminLogo" src="logo-rapuneo.jpg" alt="Logo Toko" onerror="this.style.display='none'" />
       <div>
-        <h1>RAPUNEO Seller Panel (Itemku)</h1>
-        <p>Tambah & hapus produk yang tampil di storefront</p>
+        <h1 id="adminTitle">RAPUNEO Seller Panel</h1>
+        <p>Pengaturan profil website & kelola produk Itemku</p>
       </div>
     </div>
 
+    <!-- Pengaturan Profil Website -->
+    <section class="card">
+      <h2>⚙️ Pengaturan Profil Website</h2>
+      <form id="formSettings">
+        <div class="row">
+          <div class="fg"><label>Nama Brand / Toko</label><input id="setName" required /></div>
+          <div class="fg"><label>Tagline / Subjudul</label><input id="setTagline" required /></div>
+        </div>
+        <div class="row">
+          <div class="fg"><label>Teks Badge Kanan Atas</label><input id="setBadge" /></div>
+          <div class="fg"><label>Nama File / URL Logo</label><input id="setLogo" placeholder="logo-rapuneo.jpg atau https://..." /></div>
+        </div>
+        <div class="fg"><label>Deskripsi Singkat Storefront</label><textarea id="setDesc"></textarea></div>
+        <button type="submit" class="btn-gold" id="btnSettings">Simpan Pengaturan Website</button>
+        <div class="msg" id="msgSettings"></div>
+      </form>
+    </section>
+
+    <!-- Tambah Produk -->
     <section class="card">
       <h2>+ Tambah Produk Itemku</h2>
       <form id="formProd">
@@ -68,6 +92,7 @@
       </form>
     </section>
 
+    <!-- Daftar Produk & Hapus -->
     <section class="card">
       <h2>Daftar Produk Aktif (Bisa Dihapus)</h2>
       <div id="listBox">Memuat daftar produk...</div>
@@ -78,6 +103,57 @@
     const API_BASE = "https://rapuneo-api.danarasyah11-31a.workers.dev";
     const listBox = document.getElementById("listBox");
     const msg = document.getElementById("msg");
+    const msgSettings = document.getElementById("msgSettings");
+
+    async function loadSettings() {
+      try {
+        const res = await fetch(`${API_BASE}/api/settings`);
+        const s = await res.json();
+        if (!s) return;
+        document.getElementById("setName").value = s.store_name || "RAPUNEO";
+        document.getElementById("setTagline").value = s.tagline || "";
+        document.getElementById("setBadge").value = s.badge_text || "";
+        document.getElementById("setLogo").value = s.logo_url || "";
+        document.getElementById("setDesc").value = s.description || "";
+        document.getElementById("adminTitle").textContent = `${s.store_name || "RAPUNEO"} Seller Panel`;
+        if (s.logo_url) {
+          document.getElementById("adminLogo").style.display = "";
+          document.getElementById("adminLogo").src = s.logo_url;
+        }
+      } catch {}
+    }
+
+    document.getElementById("formSettings").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btnSettings");
+      btn.disabled = true; btn.textContent = "Menyimpan...";
+      msgSettings.textContent = "";
+
+      const payload = {
+        store_name: document.getElementById("setName").value.trim(),
+        tagline: document.getElementById("setTagline").value.trim(),
+        badge_text: document.getElementById("setBadge").value.trim(),
+        logo_url: document.getElementById("setLogo").value.trim(),
+        description: document.getElementById("setDesc").value.trim(),
+      };
+
+      try {
+        const res = await fetch(`${API_BASE}/api/settings`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error("Gagal menyimpan pengaturan");
+        msgSettings.style.color = "#34d399";
+        msgSettings.textContent = "Pengaturan website berhasil disimpan!";
+        await loadSettings();
+      } catch (err) {
+        msgSettings.style.color = "#f87171";
+        msgSettings.textContent = "Error: " + err.message;
+      } finally {
+        btn.disabled = false; btn.textContent = "Simpan Pengaturan Website";
+      }
+    });
 
     async function loadProducts() {
       try {
@@ -148,6 +224,7 @@
       }
     });
 
+    loadSettings();
     loadProducts();
   </script>
 </body>
