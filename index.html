@@ -1,379 +1,2947 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="dark scroll-smooth">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RAPUNEO — Roblox Item Store</title>
+  <meta name="theme-color" content="#090d16" />
+  <meta name="description" content="RAPUNEO — Toko Item & Gamepass Roblox cepat, aman via QRIS DANA Bisnis & WhatsApp, dengan riwayat harga transparan." />
+  <title>RAPUNEO — Roblox Item Trading Store</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Crect x='5' y='9' width='22' height='14' rx='4' fill='none' stroke='%23ffffff' stroke-width='2.4'/%3E%3Cpath d='M10 16h4m-2-2v4' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='19.5' cy='15' r='1.3' fill='%2334d399'/%3E%3Ccircle cx='22.5' cy='17' r='1.3' fill='%23ffffff'/%3E%3C/svg%3E" />
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            base: '#090d16',
+            surface: '#0f172a',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
   <style>
-    body { background: #0b0f19; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
-    .glass { background: rgba(17, 24, 39, 0.85); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.08); }
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #090d16;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(99, 102, 241, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.10), transparent 34%),
+        radial-gradient(circle at 50% 100%, rgba(99, 102, 241, 0.06), transparent 45%);
+      background-attachment: fixed;
+      color: #e2e8f0;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .glass-nav {
+      background: rgba(9, 13, 22, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.10);
+    }
+
+    .glass-card {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.78) 0%, rgba(12, 18, 32, 0.86) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .glass-modal {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(9, 13, 22, 0.98) 100%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 25px 60px -12px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(99, 102, 241, 0.08);
+    }
+
+    /* Native <dialog> modern styling & scroll containment */
+    dialog {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      max-width: min(100vw - 1.25rem, var(--dialog-max-w, 34rem));
+      max-height: min(92dvh, 92vh);
+      width: 100%;
+      margin: auto;
+      overflow: visible;
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      background: rgba(3, 6, 14, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    dialog[open] {
+      animation: modalEnter 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes modalEnter {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    .animate-shake {
+      animation: shakeX 0.32s ease-in-out;
+    }
+
+    /* Top-layer Popover Toast styling */
+    .toast-popover {
+      position: fixed;
+      inset: auto;
+      right: 1rem;
+      bottom: calc(1rem + var(--toast-offset, 0px));
+      left: auto;
+      top: auto;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      z-index: 9999;
+      max-width: calc(100vw - 2rem);
+      width: 22rem;
+      transition: top 0.22s ease, bottom 0.22s ease, opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    @media (max-width: 639px) {
+      .toast-popover {
+        left: 0.75rem;
+        right: 0.75rem;
+        width: auto;
+        max-width: none;
+        top: calc(0.75rem + var(--toast-offset, 0px));
+        bottom: auto;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      dialog[open], .toast-popover {
+        animation: none !important;
+        transition: none !important;
+      }
+      html {
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* Hide horizontal scrollbar on category pills while remaining scrollable */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Custom subtle scrollbar inside modals */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.4);
+      border-radius: 9999px;
+    }
+
+    /* Prevent iOS zoom on form inputs by keeping font-size >= 16px on coarse pointers */
+    @media (pointer: coarse) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
+
+    /* Remove number input spinners & redundant native search cancel icon */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    input[type="search"]::-webkit-search-cancel-button,
+    input[type="search"]::-webkit-search-decoration {
+      -webkit-appearance: none;
+      appearance: none;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
 
-  <!-- Navbar -->
-  <header class="glass sticky top-0 z-30 border-b border-slate-800">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-black text-white">R</div>
-        <div>
-          <h1 class="font-extrabold tracking-wide text-lg leading-none">RAPUNEO</h1>
-          <p class="text-[11px] text-slate-400">Roblox Item Trading Store</p>
+  <!-- Screen Reader Live Announcer -->
+  <div id="srAnnouncer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Toast Notifications Region -->
+  <div id="toastRegion" role="region" aria-label="Notifikasi Sistem"></div>
+
+  <!-- ================= NAVBAR STICKY ================= -->
+  <header class="glass-nav sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <a href="#" class="flex items-center gap-3 group focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl">
+        <div class="relative w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-700 flex items-center justify-center shadow-lg shadow-indigo-500/25 border border-indigo-400/30 group-hover:scale-105 transition-transform">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 12h4m-2-2v4m7-1h.01M18 11h.01"/>
+            <rect width="20" height="12" x="2" y="6" rx="3"/>
+          </svg>
         </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-tight text-lg sm:text-xl text-white leading-none">RAPUNEO</span>
+            <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">Store</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Roblox Item Trading Store</p>
+        </div>
+      </a>
+
+      <!-- Right Status & Admin Button -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <!-- Store Status Pill -->
+        <div id="navStoreStatus" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 transition-colors">
+          <span id="navStatusDot" class="w-2 h-2 rounded-full shrink-0"></span>
+          <span id="navStatusText">Online &bull; Buka</span>
+        </div>
+
+        <!-- Subtle Admin Trigger -->
+        <button id="openAdminBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-slate-900/80 hover:bg-slate-800/90 text-slate-300 hover:text-white text-xs font-semibold border border-slate-800 hover:border-slate-700 whitespace-nowrap shrink-0 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          aria-label="Buka Panel Admin">
+          <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span>Admin</span>
+        </button>
       </div>
-      <button onclick="openAdminLogin()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold border border-slate-700">
-        ⚙️ Admin
-      </button>
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="max-w-6xl mx-auto px-4 py-6 flex-1 w-full">
-    <!-- Hero -->
-    <div class="glass rounded-2xl p-5 mb-6 bg-gradient-to-r from-indigo-950/60 to-slate-900">
-      <h2 class="text-xl md:text-2xl font-bold mb-1">Toko Item Roblox Cepat & Aman</h2>
-      <p class="text-sm text-slate-400">Pilih item, cek riwayat harga, lalu checkout langsung via WhatsApp.</p>
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 w-full">
+
+    <!-- Store Closed Notice Banner (Dynamic) -->
+    <div id="closedBanner" class="hidden mb-5 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3.5 flex items-start sm:items-center gap-3 text-amber-200">
+      <svg class="w-5 h-5 text-amber-400 shrink-0 mt-0.5 sm:mt-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
+      </svg>
+      <div class="text-xs sm:text-sm leading-relaxed">
+        <strong class="font-bold text-amber-300">Toko Sedang Tutup Sementara.</strong>
+        Kamu tetap bisa mengecek katalog &amp; grafik riwayat harga. Checkout akan aktif kembali saat status toko <span class="underline decoration-amber-400/50">Online / Buka</span>.
+      </div>
     </div>
 
-    <!-- Search & Filter -->
-    <div class="flex flex-col sm:flex-row gap-3 mb-6">
-      <input id="searchInput" oninput="renderProducts()" type="text" placeholder="Cari nama item atau game..."
-        class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500" />
-      <select id="categoryFilter" onchange="renderProducts()"
-        class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-indigo-500">
-        <option value="ALL">Semua Kategori</option>
-      </select>
-    </div>
+    <!-- ================= HERO SECTION ================= -->
+    <section class="relative overflow-hidden glass-card rounded-3xl p-5 sm:p-8 mb-7 border border-indigo-500/20">
+      <div class="absolute -top-24 -right-24 w-64 h-64 bg-indigo-500/15 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
+      <div class="absolute -bottom-24 -left-16 w-56 h-56 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" aria-hidden="true"></div>
 
-    <!-- Product Grid -->
-    <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    <p id="emptyState" class="hidden text-center text-slate-400 py-10 text-sm">Belum ada produk yang cocok.</p>
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 text-xs font-semibold mb-3">
+            <svg class="w-3.5 h-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            <span>Trusted Roblox Marketplace &bull; Instant Trade &amp; Gift</span>
+          </div>
+
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white leading-tight">
+            Upgrade Inventory Roblox Kamu dengan <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-emerald-400">Harga Transparan</span>
+          </h1>
+          <p class="mt-2.5 text-sm sm:text-base text-slate-200 leading-relaxed">
+            Pantau grafik riwayat harga asli setiap item, bayar praktis pakai QRIS DANA Bisnis / E-Wallet / M-Banking, dan terima item langsung di dalam game.
+          </p>
+
+          <!-- Trust Signal Badges -->
+          <div class="mt-5 flex flex-wrap gap-2 sm:gap-2.5">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/75 border border-slate-700/70 text-xs font-medium text-slate-200">
+              <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              </svg>
+              <span>Proses Cepat</span>
+            </div>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/75 border border-slate-700/70 text-xs font-medium text-slate-200">
+              <svg class="w-3.5 h-3.5 text-indigo-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+              </svg>
+              <span>Transaksi Aman via QRIS &amp; WA</span>
+            </div>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/75 border border-slate-700/70 text-xs font-medium text-slate-200">
+              <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>
+              </svg>
+              <span>Riwayat Harga Transparan</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero CTA -->
+        <div class="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
+          <a href="#katalog"
+            class="inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[48px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-600/25 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
+            <span>Lihat Katalog Item</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>
+            </svg>
+          </a>
+          <button id="heroAskWaBtn" type="button"
+            class="inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[46px] rounded-2xl bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-semibold text-xs sm:text-sm border border-slate-700/80 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+            <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
+            <span>Tanya Stok via WA</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= KATALOG, SEARCH, FILTER & SORT ================= -->
+    <section id="katalog" class="scroll-mt-20">
+      <search aria-label="Pencarian dan filter katalog item Roblox">
+        <div class="flex flex-col md:flex-row gap-3 mb-4">
+          <!-- Real-time Search Input -->
+          <div class="relative flex-1">
+            <label for="searchInput" class="sr-only">Cari nama item atau game Roblox</label>
+            <svg class="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input id="searchInput" name="q" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"
+              placeholder="Cari item atau game (mis: Kitsune, Blox Fruits, MM2)..."
+              class="w-full min-h-[46px] bg-slate-900/90 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-2xl pl-11 pr-10 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 transition" />
+            <button id="clearSearchBtn" type="button"
+              class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center transition"
+              aria-label="Bersihkan pencarian">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Sorting Dropdown -->
+          <div class="flex items-center gap-2 shrink-0">
+            <label for="sortSelect" class="text-xs font-semibold text-slate-400 whitespace-nowrap hidden sm:inline">Urutkan:</label>
+            <div class="relative w-full md:w-52">
+              <select id="sortSelect" name="sort"
+                class="w-full min-h-[46px] appearance-none bg-slate-900/90 border border-slate-800 hover:border-slate-700 focus:border-indigo-500 rounded-2xl pl-4 pr-10 py-2.5 text-sm font-medium text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 transition cursor-pointer">
+                <option value="newest">Terbaru</option>
+                <option value="price_asc">Harga Termurah</option>
+                <option value="price_desc">Harga Termahal</option>
+              </select>
+              <svg class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Horizontal Category Pill / Chip Bar -->
+        <div class="mb-5">
+          <div id="categoryPills" role="tablist" aria-label="Filter Kategori Game"
+            class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+            <!-- Dynamically populated category chips -->
+          </div>
+        </div>
+      </search>
+
+      <!-- Result Meta Row -->
+      <div class="flex items-center justify-between text-xs text-slate-400 mb-4 px-0.5">
+        <p id="catalogMetaText">Menampilkan semua item</p>
+        <button id="resetFilterBtn" type="button" class="hidden text-indigo-400 hover:text-indigo-300 font-semibold underline underline-offset-4">
+          Reset Filter
+        </button>
+      </div>
+
+      <!-- Product Cards Grid (1 col HP / 2 tablet / 3-4 desktop) -->
+      <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <!-- Dynamically rendered product cards -->
+      </div>
+
+      <!-- Empty Search/Filter State -->
+      <div id="emptyState" class="hidden glass-card rounded-3xl p-10 text-center my-4">
+        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-slate-800/80 border border-slate-700/70 flex items-center justify-center text-slate-400">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>
+          </svg>
+        </div>
+        <h2 class="text-base font-bold text-white">Item tidak ditemukan</h2>
+        <p class="text-xs sm:text-sm text-slate-400 mt-1 max-w-md mx-auto">
+          Tidak ada produk yang cocok dengan kata kunci atau filter kategori saat ini.
+        </p>
+        <button id="emptyResetBtn" type="button"
+          class="mt-4 inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">
+          Tampilkan Semua Item
+        </button>
+      </div>
+    </section>
   </main>
 
-  <!-- Footer -->
-  <footer class="border-t border-slate-800 py-4 text-center text-xs text-slate-500">
-    &copy; 2026 RAPUNEO &bull; btcm.my.id
+  <!-- ================= FOOTER ================= -->
+  <footer class="border-t border-slate-800/80 bg-slate-950/50 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-slate-200">RAPUNEO</span>
+        <span>&bull;</span>
+        <span>store.btcm.my.id</span>
+      </div>
+      <p class="text-center sm:text-right text-slate-500">
+        &copy; 2026 RAPUNEO Store. Tidak berafiliasi secara resmi dengan Roblox Corporation.
+      </p>
+    </div>
   </footer>
 
-  <!-- Modal Checkout & Grafik -->
-  <div id="buyModal" class="hidden fixed inset-0 z-40 bg-black/70 flex items-center justify-center p-4">
-    <div class="glass w-full max-w-md rounded-2xl p-5 max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-start mb-3">
-        <div>
-          <span id="modalCat" class="text-[11px] uppercase tracking-wider text-indigo-400 font-semibold"></span>
-          <h3 id="modalName" class="text-lg font-bold"></h3>
-        </div>
-        <button onclick="closeBuyModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
-      </div>
-      <div class="flex items-center justify-between mb-3">
-        <span id="modalPrice" class="text-xl font-extrabold text-emerald-400"></span>
-        <span id="modalStock" class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300"></span>
-      </div>
-
-      <div class="bg-slate-950/70 rounded-xl p-3 mb-4 border border-slate-800">
-        <p class="text-[11px] text-slate-400 mb-2">Riwayat Harga</p>
-        <canvas id="priceChart" height="130"></canvas>
-      </div>
-
-      <div class="space-y-3">
-        <div>
-          <label class="text-xs text-slate-400">Username Roblox</label>
-          <input id="buyerUsername" type="text" placeholder="Contoh: PlayerPro123"
-            class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
-        </div>
-        <div>
-          <label class="text-xs text-slate-400">Jumlah</label>
-          <input id="buyerQty" type="number" min="1" value="1"
-            class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500" />
-        </div>
-        <button onclick="checkoutWA()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-bold text-sm text-white">
-          Beli via WhatsApp
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Admin -->
-  <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-    <div class="glass w-full max-w-2xl rounded-2xl p-5 max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-bold">Panel Admin RAPUNEO</h3>
-        <button onclick="closeAdmin()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
-      </div>
-
-      <!-- Pengaturan WA -->
-      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 mb-4 flex flex-col sm:flex-row gap-2 items-end">
-        <div class="flex-1 w-full">
-          <label class="text-xs text-slate-400">Nomor WhatsApp Toko (awalan 62)</label>
-          <input id="adminWA" type="text" placeholder="6281234567890"
-            class="w-full mt-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm" />
-        </div>
-        <button onclick="saveWA()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold">
-          Simpan WA
-        </button>
-      </div>
-
-      <!-- Form Tambah / Edit Produk -->
-      <form onsubmit="saveProduct(event)" class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 mb-4 space-y-3">
-        <p id="formTitle" class="text-sm font-bold text-indigo-400">Tambah Produk Baru</p>
-        <input type="hidden" id="editId" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input id="prodName" required type="text" placeholder="Nama Item (mis: Perm Buddha)"
-            class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <input id="prodCategory" required type="text" placeholder="Kategori/Game (mis: Blox Fruits)"
-            class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <input id="prodPrice" required type="number" min="0" placeholder="Harga (Rp)"
-            class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <input id="prodStock" required type="number" min="0" value="1" placeholder="Stok"
-            class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <div class="flex gap-2">
-          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold">
-            Simpan Produk
-          </button>
-          <button type="button" onclick="resetForm()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">
-            Batal
-          </button>
-        </div>
-      </form>
-
-      <!-- List Produk Admin -->
-      <div id="adminList" class="space-y-2"></div>
-    </div>
-  </div>
-
-  <script>
-    const STORAGE_KEY = 'rapuneo_products_v1';
-    const WA_KEY = 'rapuneo_wa_v1';
-    const ADMIN_PIN = '1234';
-
-    const DEFAULT_PRODUCTS = [
-      {
-        id: 'p1', name: 'Permanent Rocket', category: 'Blox Fruits', price: 6500, stock: 5,
-        history: [{ t: 'Hari 1', p: 6000 }, { t: 'Hari 2', p: 6400 }, { t: 'Sekarang', p: 6500 }]
-      },
-      {
-        id: 'p2', name: 'Permanent Blade', category: 'Blox Fruits', price: 12000, stock: 3,
-        history: [{ t: 'Hari 1', p: 11500 }, { t: 'Sekarang', p: 12000 }]
-      },
-      {
-        id: 'p3', name: 'Huge Pop Cat', category: 'Pet Simulator 99', price: 125000, stock: 2,
-        history: [{ t: 'Hari 1', p: 130000 }, { t: 'Sekarang', p: 125000 }]
-      }
-    ];
-
-    let products = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DEFAULT_PRODUCTS;
-    let waNumber = localStorage.getItem(WA_KEY) || '6281234567890';
-    let selectedProduct = null;
-    let chartInstance = null;
-
-    function formatIDR(n) {
-      return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
-    }
-
-    function saveData() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
-    }
-
-    function updateCategories() {
-      const sel = document.getElementById('categoryFilter');
-      const current = sel.value;
-      const cats = [...new Set(products.map(p => p.category))];
-      sel.innerHTML = '<option value="ALL">Semua Kategori</option>' +
-        cats.map(c => `<option value="${c}">${c}</option>`).join('');
-      if (cats.includes(current)) sel.value = current;
-    }
-
-    function renderProducts() {
-      updateCategories();
-      const q = document.getElementById('searchInput').value.toLowerCase();
-      const cat = document.getElementById('categoryFilter').value;
-      const grid = document.getElementById('productGrid');
-      const empty = document.getElementById('emptyState');
-
-      const filtered = products.filter(p => {
-        const matchQ = p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
-        const matchC = cat === 'ALL' || p.category === cat;
-        return matchQ && matchC;
-      });
-
-      if (!filtered.length) {
-        grid.innerHTML = '';
-        empty.classList.remove('hidden');
-        return;
-      }
-      empty.classList.add('hidden');
-
-      grid.innerHTML = filtered.map(p => `
-        <div class="glass rounded-2xl p-4 flex flex-col justify-between hover:border-indigo-500/60 transition">
-          <div>
-            <span class="text-[11px] font-semibold text-indigo-400 uppercase tracking-wider">${p.category}</span>
-            <h3 class="text-base font-bold mt-0.5">${p.name}</h3>
-            <p class="text-xs text-slate-400 mt-1">Stok: ${p.stock}</p>
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: DETAIL PRODUK, RIWAYAT HARGA & CHECKOUT QRIS (2 STEPS)         -->
+  <!-- ======================================================================= -->
+  <dialog id="buyModal" closedby="any" aria-labelledby="buyModalTitle" style="--dialog-max-w: 34rem;">
+    <div class="glass-modal rounded-3xl overflow-hidden flex flex-col max-h-[90dvh]">
+      <!-- Modal Sticky Header -->
+      <div class="px-5 py-4 border-b border-slate-800/90 flex items-start justify-between gap-3 bg-slate-950/50 shrink-0">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span id="modalCategoryBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-indigo-500/15 text-indigo-300 border border-indigo-500/30"></span>
+            <span id="modalStockBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold"></span>
           </div>
-          <div class="mt-4 flex items-center justify-between">
-            <span class="text-lg font-extrabold text-emerald-400">${formatIDR(p.price)}</span>
-            <button onclick="openBuyModal('${p.id}')" ${p.stock <= 0 ? 'disabled' : ''}
-              class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${p.stock > 0 ? 'bg-indigo-600 hover:bg-indigo-500 text-white' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
-              ${p.stock > 0 ? 'Detail & Beli' : 'Habis'}
+          <h1 id="buyModalTitle" class="text-lg sm:text-xl font-extrabold text-white leading-snug truncate"></h1>
+        </div>
+        <button type="button" data-close-dialog="buyModal"
+          class="w-9 h-9 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center shrink-0 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          aria-label="Tutup detail produk">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Step Progress Bar -->
+      <div class="px-5 py-2.5 bg-slate-900/70 border-b border-slate-800/70 flex items-center gap-2 text-xs font-semibold shrink-0" aria-label="Tahap Pemesanan">
+        <div id="stepIndicator1" class="flex items-center gap-1.5 text-indigo-300">
+          <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center font-bold">1</span>
+          <span>Detail &amp; Akun</span>
+        </div>
+        <div class="flex-1 h-px bg-slate-800 mx-1"></div>
+        <div id="stepIndicator2" class="flex items-center gap-1.5 text-slate-500">
+          <span id="stepBadge2" class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 text-[11px] flex items-center justify-center font-bold">2</span>
+          <span>Pembayaran QRIS</span>
+        </div>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div id="buyModalBody" class="p-5 overflow-y-auto custom-scroll space-y-5">
+
+        <!-- STEP 1: DETAIL, CHART & FORM CHECKOUT -->
+        <div id="checkoutStep1" class="space-y-4">
+          <!-- Price & Description Box -->
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <p class="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">Harga Satuan</p>
+              <div class="flex items-center gap-2.5 mt-0.5">
+                <span id="modalUnitPrice" class="text-2xl font-extrabold text-emerald-400 tabular-nums"></span>
+                <span id="modalTrendBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold"></span>
+              </div>
+            </div>
+          </div>
+
+          <p id="modalDescription" class="text-xs sm:text-sm text-slate-300 leading-relaxed bg-slate-900/60 border border-slate-800/80 rounded-2xl p-3.5"></p>
+
+          <!-- Interactive Price History Chart -->
+          <div class="bg-slate-950/80 border border-slate-800/90 rounded-2xl p-3.5 sm:p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>
+                </svg>
+                <h2 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Grafik Riwayat Harga</h2>
+              </div>
+              <div id="chartStatsRow" class="flex items-center gap-2 text-[11px] text-slate-400 tabular-nums"></div>
+            </div>
+            <div class="relative h-44 w-full">
+              <canvas id="priceChart" aria-label="Grafik riwayat harga item dalam Rupiah" role="img"></canvas>
+            </div>
+          </div>
+
+          <!-- Integrated Checkout Form -->
+          <form id="checkoutForm" novalidate class="space-y-4 pt-1">
+            <!-- Roblox Username -->
+            <div>
+              <label for="buyerUsername" class="block text-xs font-bold text-slate-200 mb-1.5">
+                Username Roblox <span class="text-rose-400" aria-hidden="true">*</span>
+              </label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm select-none" aria-hidden="true">@</span>
+                <input id="buyerUsername" name="roblox_username" type="text" required minlength="3" maxlength="20"
+                  autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done"
+                  placeholder="Contoh: PlayerPro123"
+                  aria-describedby="usernameHelp usernameError"
+                  class="w-full min-h-[46px] bg-slate-900 border border-slate-700 focus:border-indigo-500 rounded-xl pl-8 pr-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/25 transition" />
+              </div>
+              <p id="usernameHelp" class="text-[11px] text-slate-400 mt-1">Pastikan username akurat (bukan Display Name) agar trade/gift lancar.</p>
+              <p id="usernameError" class="hidden text-xs font-semibold text-rose-400 mt-1.5 flex items-center gap-1" role="alert"></p>
+            </div>
+
+            <!-- Quantity & Total Row -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-900/75 border border-slate-800 rounded-2xl p-3.5">
+              <!-- Quantity Stepper -->
+              <div>
+                <label for="buyerQty" class="block text-xs font-semibold text-slate-300 mb-1.5">Jumlah Item</label>
+                <div class="flex items-center gap-1.5">
+                  <button id="qtyMinusBtn" type="button"
+                    class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-lg flex items-center justify-center border border-slate-700 transition"
+                    aria-label="Kurangi jumlah">
+                    &minus;
+                  </button>
+                  <input id="buyerQty" name="quantity" type="number" inputmode="numeric" min="1" value="1"
+                    class="w-16 h-11 bg-slate-950 border border-slate-700 rounded-xl text-center font-bold text-sm text-white tabular-nums focus:outline-none focus:border-indigo-500" />
+                  <button id="qtyPlusBtn" type="button"
+                    class="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-lg flex items-center justify-center border border-slate-700 transition"
+                    aria-label="Tambah jumlah">
+                    +
+                  </button>
+                </div>
+                <p id="qtyHelper" class="text-[11px] text-slate-400 mt-1 tabular-nums"></p>
+              </div>
+
+              <!-- Real-time Total Bayar -->
+              <div class="flex flex-col justify-center sm:items-end border-t sm:border-t-0 border-slate-800 pt-2.5 sm:pt-0">
+                <span class="text-xs text-slate-400 font-medium">Total Bayar</span>
+                <span id="checkoutTotalText" class="text-xl sm:text-2xl font-extrabold text-emerald-400 tabular-nums mt-0.5">Rp 0</span>
+              </div>
+            </div>
+
+            <!-- Submit Button to Step 2 -->
+            <button id="proceedPaymentBtn" type="submit"
+              class="w-full min-h-[48px] py-3 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-bold text-sm shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+              <span id="proceedPaymentBtnLabel">Lanjut Pembayaran</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+              </svg>
+            </button>
+          </form>
+        </div>
+
+        <!-- STEP 2: PANEL PEMBAYARAN QRIS DANA BISNIS + WHATSAPP -->
+        <div id="checkoutStep2" class="hidden space-y-4">
+          <!-- Back to Step 1 & Order ID -->
+          <div class="flex items-center justify-between gap-2">
+            <button id="backToStep1Btn" type="button"
+              class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6"/>
+              </svg>
+              <span>Ubah Pesanan</span>
+            </button>
+            <span id="orderIdBadge" class="text-xs font-mono font-bold text-indigo-300 bg-indigo-500/10 border border-indigo-500/25 px-2.5 py-1 rounded-lg"></span>
+          </div>
+
+          <!-- Compact Order Summary -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 text-xs space-y-1.5">
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-400">Item &amp; Jumlah</span>
+              <span id="summaryItemQty" class="font-bold text-white text-right"></span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-400">Username Roblox</span>
+              <span id="summaryUsername" class="font-bold text-indigo-300 text-right"></span>
+            </div>
+          </div>
+
+          <!-- QRIS Display Box -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col items-center text-center">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-[11px] font-bold text-indigo-300 mb-3">
+              <span>QRIS DANA Bisnis &bull; Semua E-Wallet &amp; M-Banking</span>
+            </div>
+
+            <!-- Subtle Dark Loading Skeleton while probing QRIS image -->
+            <div id="qrisLoadingBox" class="hidden w-full max-w-[230px] aspect-square rounded-2xl border border-slate-800 bg-slate-950/70 flex flex-col items-center justify-center gap-2 text-slate-400">
+              <div class="w-7 h-7 rounded-full border-2 border-indigo-500/30 border-t-indigo-400 animate-spin"></div>
+              <span class="text-[11px] font-medium">Memuat QRIS...</span>
+            </div>
+
+            <!-- QR Image Wrapper (White padded frame shown ONLY after image loads cleanly) -->
+            <div id="qrisImageWrapper" class="hidden bg-white rounded-2xl p-3 shadow-inner max-w-[230px] w-full aspect-square flex items-center justify-center overflow-hidden">
+              <img id="qrisImage" alt="Kode QRIS Pembayaran RAPUNEO" class="w-full h-full object-contain rounded-lg" />
+            </div>
+
+            <!-- Professional Fallback Placeholder if qris.png is not uploaded yet -->
+            <div id="qrisFallbackBox" class="hidden w-full max-w-[280px] rounded-2xl border border-dashed border-indigo-500/40 bg-slate-950/90 p-5 text-center">
+              <div class="w-14 h-14 mx-auto mb-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-300">
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/>
+                  <path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>
+                </svg>
+              </div>
+              <p class="text-xs font-bold text-white">QRIS DANA Bisnis RAPUNEO</p>
+              <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                Gambar QRIS belum tersedia di server. Silakan salin nominal lalu klik tombol WhatsApp di bawah untuk menerima kode QRIS resmi dari Admin.
+              </p>
+            </div>
+
+            <!-- Zoom QR Button -->
+            <button id="zoomQrBtn" type="button"
+              class="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">
+              <svg class="w-3.5 h-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/>
+              </svg>
+              <span>Perbesar QR</span>
+            </button>
+          </div>
+
+          <!-- Total Nominal + Copy Nominal -->
+          <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-[11px] text-emerald-300/80 font-semibold uppercase tracking-wider">Total Nominal Bayar</p>
+              <p id="qrisTotalNominal" class="text-xl sm:text-2xl font-extrabold text-emerald-400 tabular-nums mt-0.5">Rp 0</p>
+            </div>
+            <button id="copyNominalBtn" type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold text-xs border border-emerald-500/35 transition shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+              </svg>
+              <span>Salin Nominal</span>
+            </button>
+          </div>
+
+          <!-- 3-Step Brief Payment Instructions -->
+          <div class="bg-slate-900/60 border border-slate-800/90 rounded-2xl p-3.5">
+            <p class="text-xs font-bold text-slate-200 mb-2">Cara Pembayaran (3 Langkah Mudah):</p>
+            <ol class="space-y-1.5 text-xs text-slate-300">
+              <li class="flex items-start gap-2">
+                <span class="w-4 h-4 rounded-full bg-indigo-500/20 text-indigo-300 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+                <span><strong>Scan QRIS</strong> di atas memakai DANA, OVO, GoPay, ShopeePay, atau M-Banking.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="w-4 h-4 rounded-full bg-indigo-500/20 text-indigo-300 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+                <span><strong>Bayar sesuai Total Nominal</strong> tepat hingga digit terakhir, lalu screenshot bukti bayar.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="w-4 h-4 rounded-full bg-indigo-500/20 text-indigo-300 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">3</span>
+                <span>Klik tombol di bawah untuk <strong>kirim bukti pembayaran ke WhatsApp Admin</strong>.</span>
+              </li>
+            </ol>
+          </div>
+
+          <!-- Primary WhatsApp Confirmation CTA -->
+          <button id="confirmWaPaymentBtn" type="button"
+            class="w-full min-h-[50px] py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
+            <span>Sudah Bayar &bull; Kirim Bukti ke WA</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: QRIS ZOOM LIGHTBOX                                             -->
+  <!-- ======================================================================= -->
+  <dialog id="qrisZoomModal" closedby="any" aria-labelledby="qrisZoomTitle" style="--dialog-max-w: 26rem;">
+    <div class="glass-modal rounded-3xl p-5 text-center">
+      <div class="flex items-center justify-between mb-3">
+        <h1 id="qrisZoomTitle" class="text-base font-extrabold text-white">Scan QRIS RAPUNEO</h1>
+        <button type="button" data-close-dialog="qrisZoomModal"
+          class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition"
+          aria-label="Tutup perbesar QR">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="qrisZoomImgWrap" class="bg-white rounded-2xl p-4 mx-auto w-full max-w-[330px] aspect-square flex items-center justify-center shadow-lg">
+        <img id="qrisZoomImg" alt="QRIS RAPUNEO Ukuran Penuh" class="w-full h-full object-contain" />
+      </div>
+
+      <div id="qrisZoomFallback" class="hidden rounded-2xl border border-dashed border-indigo-500/40 bg-slate-950/90 p-6 my-2">
+        <p class="text-sm font-bold text-white">File QRIS Belum Tersedia</p>
+        <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+          Admin belum mengunggah file <code class="text-indigo-300">qris.png</code> atau mengatur URL QRIS di Pengaturan Toko. Silakan lanjutkan via tombol WhatsApp agar Admin mengirimkan QRIS secara langsung.
+        </p>
+      </div>
+
+      <p id="qrisZoomAmount" class="mt-3 text-lg font-extrabold text-emerald-400 tabular-nums"></p>
+      <p class="text-[11px] text-slate-400 mt-0.5">Pastikan nominal pembayaran sesuai dengan total pesanan.</p>
+    </div>
+  </dialog>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 3: ADMIN PIN LOGIN                                                -->
+  <!-- ======================================================================= -->
+  <dialog id="pinModal" closedby="any" aria-labelledby="pinModalTitle" style="--dialog-max-w: 24rem;">
+    <div id="pinModalCard" class="glass-modal rounded-3xl p-6">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+          </div>
+          <div>
+            <h1 id="pinModalTitle" class="text-base font-extrabold text-white">Akses Panel Admin</h1>
+            <p class="text-xs text-slate-400">Masukkan PIN keamanan toko</p>
+          </div>
+        </div>
+        <button type="button" data-close-dialog="pinModal"
+          class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition"
+          aria-label="Tutup dialog PIN">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="pinLoginForm" novalidate class="space-y-4">
+        <div>
+          <label for="adminPinInput" class="block text-xs font-bold text-slate-300 mb-1.5">PIN Admin</label>
+          <div class="relative">
+            <input id="adminPinInput" name="admin_pin" type="password" inputmode="numeric" autocomplete="current-password" enterkeyhint="done" required
+              placeholder="Masukkan PIN..."
+              aria-describedby="pinErrorMsg"
+              class="w-full min-h-[46px] bg-slate-900 border border-slate-700 focus:border-indigo-500 rounded-xl pl-4 pr-11 py-2.5 text-center tracking-[0.35em] font-extrabold text-base text-white placeholder:tracking-normal placeholder:font-normal placeholder:text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
+            <button id="togglePinVisBtn" type="button" aria-pressed="false" aria-label="Tampilkan PIN"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center transition">
+              <svg id="pinEyeIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+          <p id="pinErrorMsg" class="hidden text-xs font-semibold text-rose-400 mt-2 text-center" role="alert"></p>
+        </div>
+
+        <button type="submit"
+          class="w-full min-h-[46px] py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg shadow-indigo-600/25 transition">
+          Buka Panel Admin
+        </button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 4: PANEL ADMIN PROFESIONAL (3 TABS)                               -->
+  <!-- ======================================================================= -->
+  <dialog id="adminModal" closedby="any" aria-labelledby="adminModalTitle" style="--dialog-max-w: 52rem;">
+    <div class="glass-modal rounded-3xl overflow-hidden flex flex-col max-h-[90dvh]">
+      <!-- Admin Header -->
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 id="adminModalTitle" class="text-base sm:text-lg font-extrabold text-white truncate">Panel Admin RAPUNEO</h1>
+            <p class="text-[11px] text-slate-400">Kelola produk, harga, pengaturan QRIS/WA &amp; backup data</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="lockAdminBtn" type="button"
+            class="px-3 py-1.5 min-h-[36px] rounded-xl bg-slate-800/90 hover:bg-slate-700 text-xs font-semibold text-slate-300 hover:text-white border border-slate-700 transition"
+            title="Kunci sesi Admin">
+            Kunci
+          </button>
+          <button type="button" data-close-dialog="adminModal"
+            class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition"
+            aria-label="Tutup Panel Admin">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Tabs Navigation -->
+      <div role="tablist" aria-label="Menu Panel Admin" class="px-5 sm:px-6 pt-3 bg-slate-900/70 border-b border-slate-800 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+        <button type="button" role="tab" id="tabBtnProducts" data-admin-tab="products" aria-selected="true" aria-controls="tabPanelProducts"
+          class="admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold border-b-2 transition whitespace-nowrap">
+          1. Produk
+        </button>
+        <button type="button" role="tab" id="tabBtnSettings" data-admin-tab="settings" aria-selected="false" aria-controls="tabPanelSettings"
+          class="admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold border-b-2 transition whitespace-nowrap">
+          2. Pengaturan Toko
+        </button>
+        <button type="button" role="tab" id="tabBtnBackup" data-admin-tab="backup" aria-selected="false" aria-controls="tabPanelBackup"
+          class="admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold border-b-2 transition whitespace-nowrap">
+          3. Data &amp; Backup
+        </button>
+      </div>
+
+      <!-- Admin Scrollable Tab Panels -->
+      <div id="adminModalBody" class="p-5 sm:p-6 overflow-y-auto custom-scroll flex-1">
+
+        <!-- ================= TAB 1: PRODUK ================= -->
+        <div id="tabPanelProducts" role="tabpanel" aria-labelledby="tabBtnProducts" class="space-y-5">
+          <!-- Summary Mini Metrics -->
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3">
+              <p class="text-[11px] text-slate-400">Total Produk</p>
+              <p id="statTotalProducts" class="text-lg sm:text-xl font-extrabold text-white tabular-nums mt-0.5">0</p>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3">
+              <p class="text-[11px] text-slate-400">Total Unit Stok</p>
+              <p id="statTotalStock" class="text-lg sm:text-xl font-extrabold text-emerald-400 tabular-nums mt-0.5">0</p>
+            </div>
+            <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3">
+              <p class="text-[11px] text-slate-400">Stok Habis</p>
+              <p id="statOutStock" class="text-lg sm:text-xl font-extrabold text-rose-400 tabular-nums mt-0.5">0</p>
+            </div>
+          </div>
+
+          <!-- Form Add / Edit Product -->
+          <form id="adminProductForm" class="bg-slate-900/85 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3.5 transition-colors">
+            <div class="flex items-center justify-between gap-2">
+              <h2 id="productFormTitle" class="text-sm font-extrabold text-indigo-300">Tambah Produk Baru</h2>
+              <span id="editModeBadge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Mode Edit</span>
+            </div>
+
+            <input type="hidden" id="editProdId" name="id" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="prodName" class="block text-xs font-semibold text-slate-300 mb-1">Nama Item <span class="text-rose-400">*</span></label>
+                <input id="prodName" name="name" type="text" required maxlength="80" placeholder="Mis: Permanent Kitsune"
+                  class="w-full min-h-[42px] bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none" />
+              </div>
+
+              <div>
+                <label for="prodCategory" class="block text-xs font-semibold text-slate-300 mb-1">Kategori / Game <span class="text-rose-400">*</span></label>
+                <input id="prodCategory" name="category" type="text" list="categorySuggestions" required maxlength="50" placeholder="Mis: Blox Fruits"
+                  class="w-full min-h-[42px] bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none" />
+                <datalist id="categorySuggestions"></datalist>
+              </div>
+
+              <div>
+                <label for="prodPrice" class="block text-xs font-semibold text-slate-300 mb-1">Harga (Rp) <span class="text-rose-400">*</span></label>
+                <input id="prodPrice" name="price" type="number" inputmode="numeric" required min="0" max="999999999" placeholder="Mis: 125000"
+                  class="w-full min-h-[42px] bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-white tabular-nums focus:outline-none" />
+                <p class="text-[11px] text-slate-500 mt-1">Perubahan harga otomatis tercatat di grafik (maks 20 titik).</p>
+              </div>
+
+              <div>
+                <label for="prodStock" class="block text-xs font-semibold text-slate-300 mb-1">Stok Tersedia <span class="text-rose-400">*</span></label>
+                <input id="prodStock" name="stock" type="number" inputmode="numeric" required min="0" max="99999" value="5" placeholder="Mis: 5"
+                  class="w-full min-h-[42px] bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-white tabular-nums focus:outline-none" />
+              </div>
+            </div>
+
+            <div>
+              <label for="prodDesc" class="block text-xs font-semibold text-slate-300 mb-1">Deskripsi Singkat</label>
+              <textarea id="prodDesc" name="description" rows="2" maxlength="280"
+                placeholder="Info pengiriman (via Trade / Gift in-game), syarat level, atau keunggulan item..."
+                class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button type="submit" id="saveProdSubmitBtn"
+                class="px-5 py-2.5 min-h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/20 transition">
+                Simpan Produk
+              </button>
+              <button type="button" id="cancelEditProdBtn"
+                class="hidden px-4 py-2.5 min-h-[42px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700 transition">
+                Batal Edit
+              </button>
+            </div>
+          </form>
+
+          <!-- Admin Product List -->
+          <div class="space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Daftar Produk Tersimpan</h3>
+              <input id="adminSearchInput" type="search" placeholder="Filter produk di admin..."
+                class="min-h-[38px] bg-slate-900 border border-slate-800 focus:border-indigo-500 rounded-xl px-3.5 py-1.5 text-xs text-white focus:outline-none sm:w-60" />
+            </div>
+            <div id="adminProductList" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- ================= TAB 2: PENGATURAN TOKO ================= -->
+        <div id="tabPanelSettings" role="tabpanel" aria-labelledby="tabBtnSettings" class="hidden space-y-5">
+          <!-- Store General Settings Form -->
+          <form id="storeSettingsForm" class="bg-slate-900/85 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4">
+            <h2 class="text-sm font-extrabold text-indigo-300">Konfigurasi Operasional Toko</h2>
+
+            <!-- Store Status (Online / Tutup) -->
+            <fieldset>
+              <legend class="block text-xs font-semibold text-slate-300 mb-2">Status Operasional Toko</legend>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label class="relative flex items-center gap-3 p-3.5 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer hover:border-emerald-500/50 has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-500/10 transition">
+                  <input type="radio" name="store_status" id="statusOpenRadio" value="open" class="accent-emerald-500 w-4 h-4" />
+                  <div>
+                    <span class="block text-xs sm:text-sm font-bold text-white">Online / Buka</span>
+                    <span class="block text-[11px] text-slate-400">Pembeli dapat checkout normal</span>
+                  </div>
+                </label>
+                <label class="relative flex items-center gap-3 p-3.5 rounded-xl bg-slate-950 border border-slate-800 cursor-pointer hover:border-amber-500/50 has-[:checked]:border-amber-500 has-[:checked]:bg-amber-500/10 transition">
+                  <input type="radio" name="store_status" id="statusClosedRadio" value="closed" class="accent-amber-500 w-4 h-4" />
+                  <div>
+                    <span class="block text-xs sm:text-sm font-bold text-white">Tutup Sementara</span>
+                    <span class="block text-[11px] text-slate-400">Katalog tampil, checkout dijeda</span>
+                  </div>
+                </label>
+              </div>
+            </fieldset>
+
+            <!-- WhatsApp Number -->
+            <div>
+              <label for="settingWaInput" class="block text-xs font-semibold text-slate-300 mb-1">Nomor WhatsApp Admin (Format 62...)</label>
+              <input id="settingWaInput" name="wa_number" type="tel" inputmode="numeric" required placeholder="6281234567890"
+                class="w-full min-h-[44px] bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-white tabular-nums focus:outline-none" />
+              <p class="text-[11px] text-slate-400 mt-1">Gunakan kode negara <code class="text-indigo-300">62</code> tanpa tanda <code class="text-indigo-300">+</code> atau spasi (awalan <code class="text-indigo-300">08</code> akan otomatis diubah ke <code class="text-indigo-300">628</code>).</p>
+            </div>
+
+            <!-- QRIS Image Path / URL -->
+            <div>
+              <label for="settingQrisInput" class="block text-xs font-semibold text-slate-300 mb-1">Path atau URL Gambar QRIS</label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="settingQrisInput" name="qris_url" type="text" required placeholder="qris.png"
+                  class="flex-1 min-h-[44px] bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none" />
+                <button id="previewQrisSettingBtn" type="button"
+                  class="px-4 py-2 min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 shrink-0 transition">
+                  Cek Gambar QR
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Default: <code class="text-indigo-300">qris.png</code> (letakkan file <code class="text-indigo-300">qris.png</code> sejajar dengan <code class="text-indigo-300">index.html</code> di repositori GitHub).</p>
+              <div id="adminQrisCheckStatus" class="hidden mt-2.5 p-3 rounded-xl border text-xs"></div>
+            </div>
+
+            <div class="pt-1">
+              <button type="submit"
+                class="px-5 py-2.5 min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-600/20 transition">
+                Simpan Pengaturan Toko
+              </button>
+            </div>
+          </form>
+
+          <!-- Change Admin PIN Form -->
+          <form id="changePinForm" class="bg-slate-900/85 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3.5">
+            <h2 class="text-sm font-extrabold text-indigo-300">Keamanan &bull; Ubah PIN Admin</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="oldPinInput" class="block text-xs font-semibold text-slate-300 mb-1">PIN Saat Ini</label>
+                <input id="oldPinInput" type="password" inputmode="numeric" autocomplete="current-password" required placeholder="••••"
+                  class="w-full min-h-[42px] bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none" />
+              </div>
+              <div>
+                <label for="newPinInput" class="block text-xs font-semibold text-slate-300 mb-1">PIN Baru (Min 4 karakter)</label>
+                <input id="newPinInput" type="password" inputmode="numeric" autocomplete="new-password" required minlength="4" maxlength="16" placeholder="••••"
+                  class="w-full min-h-[42px] bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none" />
+              </div>
+              <div>
+                <label for="confirmNewPinInput" class="block text-xs font-semibold text-slate-300 mb-1">Ulangi PIN Baru</label>
+                <input id="confirmNewPinInput" type="password" inputmode="numeric" autocomplete="new-password" required minlength="4" maxlength="16" placeholder="••••"
+                  class="w-full min-h-[42px] bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none" />
+              </div>
+            </div>
+            <button type="submit"
+              class="px-5 py-2.5 min-h-[42px] rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 transition">
+              Perbarui PIN Admin
+            </button>
+          </form>
+        </div>
+
+        <!-- ================= TAB 3: DATA & BACKUP ================= -->
+        <div id="tabPanelBackup" role="tabpanel" aria-labelledby="tabBtnBackup" class="hidden space-y-4">
+          <div class="bg-slate-900/85 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
+            <h2 class="text-sm font-extrabold text-indigo-300">Export &amp; Import Backup JSON</h2>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Seluruh data produk, riwayat harga, dan pengaturan toko tersimpan di <code class="text-slate-300">localStorage</code> perangkat ini (<code class="text-indigo-300">rapuneo_state_v2</code>). Gunakan fitur Export JSON untuk mencadangkan atau memindahkan data ke perangkat lain.
+            </p>
+            <div class="flex flex-wrap gap-3 pt-1">
+              <button id="exportJsonBtn" type="button"
+                class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-600/20 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+                </svg>
+                <span>Export JSON</span>
+              </button>
+
+              <label for="importJsonFile"
+                class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-bold border border-slate-700 cursor-pointer transition">
+                <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>
+                </svg>
+                <span>Import JSON</span>
+              </label>
+              <input id="importJsonFile" type="file" accept="application/json,.json" class="sr-only" />
+            </div>
+          </div>
+
+          <!-- Danger Zone: Reset Default -->
+          <div class="bg-rose-950/20 border border-rose-500/30 rounded-2xl p-4 sm:p-5 space-y-3">
+            <h2 class="text-sm font-extrabold text-rose-300">Zona Reset Data</h2>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Mengembalikan seluruh katalog produk, riwayat harga, status toko, path QRIS (<code class="text-slate-300">qris.png</code>), dan PIN Admin (<code class="text-slate-300">1234</code>) ke data bawaan awal RAPUNEO.
+            </p>
+            <button id="resetDefaultDataBtn" type="button"
+              class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-rose-600/90 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+              </svg>
+              <span>Reset ke Data Default</span>
             </button>
           </div>
         </div>
-      `).join('');
-    }
 
-    function openBuyModal(id) {
-      selectedProduct = products.find(p => p.id === id);
-      if (!selectedProduct) return;
-      document.getElementById('modalCat').textContent = selectedProduct.category;
-      document.getElementById('modalName').textContent = selectedProduct.name;
-      document.getElementById('modalPrice').textContent = formatIDR(selectedProduct.price);
-      document.getElementById('modalStock').textContent = 'Stok: ' + selectedProduct.stock;
-      document.getElementById('buyerQty').value = 1;
-      document.getElementById('buyModal').classList.remove('hidden');
+      </div>
+    </div>
+  </dialog>
 
-      const ctx = document.getElementById('priceChart').getContext('2d');
-      if (chartInstance) chartInstance.destroy();
-      const hist = selectedProduct.history || [{ t: 'Sekarang', p: selectedProduct.price }];
-      chartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: hist.map(h => h.t),
-          datasets: [{
-            label: 'Harga (Rp)',
-            data: hist.map(h => h.p),
-            borderColor: '#10b981',
-            backgroundColor: 'rgba(16,185,129,0.15)',
-            tension: 0.3,
-            fill: true
-          }]
-        },
-        options: {
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
-            y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
-          }
-        }
-      });
-    }
+  <!-- ======================================================================= -->
+  <!-- MODAL 5: CUSTOM CONFIRMATION DIALOG (Replaces browser confirm())        -->
+  <!-- ======================================================================= -->
+  <dialog id="confirmModal" closedby="any" aria-labelledby="confirmModalTitle" style="--dialog-max-w: 25rem;">
+    <div class="glass-modal rounded-3xl p-6">
+      <div class="flex items-start gap-3.5">
+        <div id="confirmIconBox" class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="confirmModalTitle" class="text-base font-extrabold text-white">Konfirmasi Aksi</h1>
+          <p id="confirmModalMessage" class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed"></p>
+        </div>
+      </div>
 
-    function closeBuyModal() {
-      document.getElementById('buyModal').classList.add('hidden');
-    }
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button id="confirmCancelBtn" type="button" autofocus
+          class="px-4 py-2.5 min-h-[42px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition">
+          Batal
+        </button>
+        <button id="confirmAcceptBtn" type="button"
+          class="px-4 py-2.5 min-h-[42px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </dialog>
 
-    function checkoutWA() {
-      if (!selectedProduct) return;
-      const username = document.getElementById('buyerUsername').value.trim();
-      const qty = Math.max(1, parseInt(document.getElementById('buyerQty').value) || 1);
-      if (!username) {
-        alert('Isi Username Roblox dulu ya!');
-        return;
+  <!-- ======================================================================= -->
+  <!-- APPLICATION JAVASCRIPT                                                  -->
+  <!-- ======================================================================= -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* ---------------------------------------------------------------------
+       * 1. CONSTANTS & INITIAL REALISTIC CATALOG DATA
+       * ------------------------------------------------------------------- */
+      const STORAGE_KEY = 'rapuneo_state_v2';
+      const SCHEMA_VERSION = 2;
+      const MAX_HISTORY_POINTS = 20;
+
+      const DEFAULT_CATEGORIES_ORDER = [
+        'Blox Fruits',
+        'Pet Simulator 99',
+        'MM2',
+        'Mini War',
+        'Anime Pixel Legends'
+      ];
+
+      function createDefaultState() {
+        return {
+          version: SCHEMA_VERSION,
+          updatedAt: new Date().toISOString(),
+          settings: {
+            waNumber: '6281234567890',
+            qrisUrl: 'qris.png',
+            storeOpen: true,
+            adminPin: '1234'
+          },
+          products: [
+            {
+              id: 'rpn-bf-kitsune',
+              name: 'Permanent Kitsune',
+              category: 'Blox Fruits',
+              price: 245000,
+              stock: 3,
+              description: 'Permanent Mythical Beast Fruit paling dicari untuk PvP & grinding cepat. Pengiriman instan via Gift in-game.',
+              createdAt: 1734900011000,
+              history: [
+                { t: '19 Des', p: 265000 },
+                { t: '20 Des', p: 258000 },
+                { t: '21 Des', p: 252000 },
+                { t: '22 Des', p: 249000 },
+                { t: 'Hari Ini', p: 245000 }
+              ]
+            },
+            {
+              id: 'rpn-bf-buddha',
+              name: 'Permanent Buddha',
+              category: 'Blox Fruits',
+              price: 115000,
+              stock: 12,
+              description: 'Buah wajib untuk grinding Sea 1 hingga Sea 3 dengan hitbox serangan melee ekstra luas & damage reduction.',
+              createdAt: 1734900010000,
+              history: [
+                { t: '19 Des', p: 110000 },
+                { t: '20 Des', p: 112000 },
+                { t: '21 Des', p: 115000 },
+                { t: '22 Des', p: 115000 },
+                { t: 'Hari Ini', p: 115000 }
+              ]
+            },
+            {
+              id: 'rpn-bf-notifier',
+              name: 'Fruit Notifier Gamepass',
+              category: 'Blox Fruits',
+              price: 168000,
+              stock: 5,
+              description: 'Gamepass radar pelacak jarak buah yang baru spawn di seluruh map secara otomatis dan real-time.',
+              createdAt: 1734900009000,
+              history: [
+                { t: '20 Des', p: 158000 },
+                { t: '21 Des', p: 162000 },
+                { t: '22 Des', p: 165000 },
+                { t: 'Hari Ini', p: 168000 }
+              ]
+            },
+            {
+              id: 'rpn-ps99-hhc',
+              name: 'Huge Happy Computer',
+              category: 'Pet Simulator 99',
+              price: 38000,
+              stock: 9,
+              description: 'Huge Pet favorit dengan power mengikuti pet terkuat di tim kamu. Dikirim aman via Trade Plaza atau Mailbox.',
+              createdAt: 1734900008000,
+              history: [
+                { t: '19 Des', p: 44000 },
+                { t: '20 Des', p: 42000 },
+                { t: '21 Des', p: 40000 },
+                { t: '22 Des', p: 39500 },
+                { t: 'Hari Ini', p: 38000 }
+              ]
+            },
+            {
+              id: 'rpn-ps99-titanic',
+              name: 'Titanic Hubert',
+              category: 'Pet Simulator 99',
+              price: 850000,
+              stock: 1,
+              description: 'Titanic Pet ultra-langka yang dapat ditunggangi (rideable) dengan slot charm penuh untuk kolektor sultan.',
+              createdAt: 1734900007000,
+              history: [
+                { t: '20 Des', p: 820000 },
+                { t: '21 Des', p: 835000 },
+                { t: '22 Des', p: 840000 },
+                { t: 'Hari Ini', p: 850000 }
+              ]
+            },
+            {
+              id: 'rpn-mm2-harvester',
+              name: 'Harvester (Ancient Gun)',
+              category: 'MM2',
+              price: 95000,
+              stock: 6,
+              description: 'Ancient Crossbow ikonik event Halloween dengan efek beam dan suara khas. Serah terima via trade in-game MM2.',
+              createdAt: 1734900006000,
+              history: [
+                { t: '19 Des', p: 105000 },
+                { t: '20 Des', p: 102000 },
+                { t: '21 Des', p: 99000 },
+                { t: '22 Des', p: 97000 },
+                { t: 'Hari Ini', p: 95000 }
+              ]
+            },
+            {
+              id: 'rpn-mm2-gingerscope',
+              name: 'Gingerscope Ancient',
+              category: 'MM2',
+              price: 420000,
+              stock: 2,
+              description: 'Ancient Sniper tier tertinggi di Murder Mystery 2 dengan demand trading paling stabil.',
+              createdAt: 1734900005000,
+              history: [
+                { t: '20 Des', p: 410000 },
+                { t: '21 Des', p: 415000 },
+                { t: '22 Des', p: 420000 },
+                { t: 'Hari Ini', p: 420000 }
+              ]
+            },
+            {
+              id: 'rpn-mw-commander',
+              name: 'VIP Commander Bundle',
+              category: 'Mini War',
+              price: 55000,
+              stock: 10,
+              description: 'Paket komandan eksklusif berisi tambahan kapasitas pasukan, bonus gold harian, dan skin taktis.',
+              createdAt: 1734900004000,
+              history: [
+                { t: '20 Des', p: 50000 },
+                { t: '21 Des', p: 52000 },
+                { t: '22 Des', p: 53500 },
+                { t: 'Hari Ini', p: 55000 }
+              ]
+            },
+            {
+              id: 'rpn-mw-gems',
+              name: '10.000 Battle Gems Pack',
+              category: 'Mini War',
+              price: 29000,
+              stock: 15,
+              description: 'Paket Battle Gems Mini War via gift resmi untuk summon pasukan legendaris dan percepat upgrade markas.',
+              createdAt: 1734900003000,
+              history: [
+                { t: '19 Des', p: 33000 },
+                { t: '21 Des', p: 31000 },
+                { t: '22 Des', p: 30000 },
+                { t: 'Hari Ini', p: 29000 }
+              ]
+            },
+            {
+              id: 'rpn-apl-monarch',
+              name: 'Mythic Shadow Monarch',
+              category: 'Anime Pixel Legends',
+              price: 72000,
+              stock: 6,
+              description: 'Unit Mythic DPS meta dengan kemampuan summon pasukan bayangan AoE untuk Endless Mode & Raid.',
+              createdAt: 1734900002000,
+              history: [
+                { t: '19 Des', p: 79000 },
+                { t: '20 Des', p: 77000 },
+                { t: '21 Des', p: 75000 },
+                { t: '22 Des', p: 73500 },
+                { t: 'Hari Ini', p: 72000 }
+              ]
+            },
+            {
+              id: 'rpn-apl-shiny',
+              name: 'Shiny Eternal Reroll Bundle',
+              category: 'Anime Pixel Legends',
+              price: 45000,
+              stock: 0,
+              description: 'Bundel trait reroll token & super luck potion edisi terbatas untuk memaksimalkan pasif unit utama.',
+              createdAt: 1734900001000,
+              history: [
+                { t: '20 Des', p: 42000 },
+                { t: '21 Des', p: 44000 },
+                { t: '22 Des', p: 45000 },
+                { t: 'Hari Ini', p: 45000 }
+              ]
+            }
+          ]
+        };
       }
-      const total = selectedProduct.price * qty;
-      const text = `Halo RAPUNEO, saya mau beli:\n\n• Item: ${selectedProduct.name} (${selectedProduct.category})\n• Jumlah: ${qty}\n• Total: ${formatIDR(total)}\n• Username Roblox: ${username}`;
-      window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`, '_blank');
-    }
 
-    function openAdminLogin() {
-      const pin = prompt('Masukkan PIN Admin (default: 1234):');
-      if (pin === ADMIN_PIN) {
-        document.getElementById('adminWA').value = waNumber;
-        renderAdminList();
-        document.getElementById('adminModal').classList.remove('hidden');
-      } else if (pin !== null) {
-        alert('PIN salah!');
+      /* ---------------------------------------------------------------------
+       * 2. SECURITY & FORMATTING UTILITIES (XSS Sanitization)
+       * ------------------------------------------------------------------- */
+      const HTML_ESCAPE_MAP = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+        '`': '&#96;'
+      };
+
+      function escapeHTML(val) {
+        return String(val ?? '').replace(/[&<>"'`]/g, (ch) => HTML_ESCAPE_MAP[ch]);
       }
-    }
 
-    function closeAdmin() {
-      document.getElementById('adminModal').classList.add('hidden');
-    }
+      function sanitizeText(val, maxLen = 200) {
+        return String(val ?? '')
+          .replace(/[\u0000-\u001F\u007F]/g, ' ')
+          .trim()
+          .slice(0, maxLen);
+      }
 
-    function saveWA() {
-      const v = document.getElementById('adminWA').value.replace(/\D/g, '');
-      if (!v) return;
-      waNumber = v;
-      localStorage.setItem(WA_KEY, waNumber);
-      alert('Nomor WhatsApp tersimpan: ' + waNumber);
-    }
-
-    function saveProduct(e) {
-      e.preventDefault();
-      const id = document.getElementById('editId').value;
-      const name = document.getElementById('prodName').value.trim();
-      const category = document.getElementById('prodCategory').value.trim();
-      const price = parseInt(document.getElementById('prodPrice').value) || 0;
-      const stock = parseInt(document.getElementById('prodStock').value) || 0;
-      const now = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-
-      if (id) {
-        const idx = products.findIndex(p => p.id === id);
-        if (idx > -1) {
-          const hist = products[idx].history || [];
-          if (products[idx].price !== price) {
-            hist.push({ t: now, p: price });
-          }
-          products[idx] = { ...products[idx], name, category, price, stock, history: hist.slice(-15) };
+      function sanitizeImageUrl(url) {
+        const cleaned = String(url ?? '').trim();
+        if (!cleaned) return 'qris.png';
+        // Block dangerous URI schemes (javascript:, vbscript:, data:text/html, etc.)
+        const lower = cleaned.toLowerCase().replace(/\s+/g, '');
+        if (
+          lower.startsWith('javascript:') ||
+          lower.startsWith('vbscript:') ||
+          (lower.startsWith('data:') && !/^data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,/i.test(lower))
+        ) {
+          return 'qris.png';
         }
-      } else {
-        products.push({
-          id: 'p' + Date.now(), name, category, price, stock,
-          history: [{ t: now, p: price }]
+        return cleaned.slice(0, 500);
+      }
+
+      function normalizeWaNumber(raw) {
+        let digits = String(raw ?? '').replace(/\D/g, '');
+        if (digits.startsWith('08')) {
+          digits = '62' + digits.slice(1);
+        } else if (digits.startsWith('8')) {
+          digits = '62' + digits;
+        }
+        return digits;
+      }
+
+      function formatIDR(amount) {
+        const num = Math.max(0, Math.round(Number(amount) || 0));
+        return 'Rp ' + num.toLocaleString('id-ID');
+      }
+
+      function formatCompactIDR(amount) {
+        const num = Number(amount) || 0;
+        if (num >= 1000000) {
+          const jt = (num / 1000000).toFixed(num % 1000000 === 0 ? 0 : 1).replace('.', ',');
+          return 'Rp ' + jt + 'jt';
+        }
+        if (num >= 1000) {
+          return 'Rp ' + Math.round(num / 1000).toLocaleString('id-ID') + 'rb';
+        }
+        return 'Rp ' + num.toLocaleString('id-ID');
+      }
+
+      function formatHistoryLabel() {
+        const now = new Date();
+        return now.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) + ' ' +
+          now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function formatOrderTimestamp() {
+        return new Date().toLocaleString('id-ID', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
         });
       }
-      saveData();
-      resetForm();
-      renderAdminList();
-      renderProducts();
-    }
 
-    function editProduct(id) {
-      const p = products.find(x => x.id === id);
-      if (!p) return;
-      document.getElementById('formTitle').textContent = 'Edit Produk';
-      document.getElementById('editId').value = p.id;
-      document.getElementById('prodName').value = p.name;
-      document.getElementById('prodCategory').value = p.category;
-      document.getElementById('prodPrice').value = p.price;
-      document.getElementById('prodStock').value = p.stock;
-    }
+      function generateOrderId() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        if (window.crypto && window.crypto.getRandomValues) {
+          const arr = new Uint8Array(6);
+          window.crypto.getRandomValues(arr);
+          for (let i = 0; i < arr.length; i++) {
+            code += chars[arr[i] % chars.length];
+          }
+        } else {
+          for (let i = 0; i < 6; i++) {
+            code += chars[Math.floor(Math.random() * chars.length)];
+          }
+        }
+        return 'RPN-' + code;
+      }
 
-    function deleteProduct(id) {
-      if (!confirm('Hapus produk ini?')) return;
-      products = products.filter(p => p.id !== id);
-      saveData();
-      renderAdminList();
-      renderProducts();
-    }
+      /* ---------------------------------------------------------------------
+       * 3. STATE MANAGEMENT & SCHEMA VALIDATION (localStorage)
+       * ------------------------------------------------------------------- */
+      function normalizeProduct(raw, index = 0) {
+        if (!raw || typeof raw !== 'object') return null;
+        const name = sanitizeText(raw.name, 80);
+        const category = sanitizeText(raw.category, 50);
+        if (!name || !category) return null;
 
-    function resetForm() {
-      document.getElementById('formTitle').textContent = 'Tambah Produk Baru';
-      document.getElementById('editId').value = '';
-      document.getElementById('prodName').value = '';
-      document.getElementById('prodCategory').value = '';
-      document.getElementById('prodPrice').value = '';
-      document.getElementById('prodStock').value = '1';
-    }
+        const price = Math.max(0, Math.min(999999999, Math.round(Number(raw.price) || 0)));
+        const stock = Math.max(0, Math.min(99999, Math.round(Number(raw.stock) || 0)));
+        const description = sanitizeText(
+          raw.description || `Item ${name} original untuk ${category}. Diproses cepat via Trade/Gift in-game.`,
+          280
+        );
+        const id = sanitizeText(raw.id || ('p-' + Date.now() + '-' + index), 60);
+        const createdAt = Number(raw.createdAt) || (Date.now() - index * 1000);
 
-    function renderAdminList() {
-      document.getElementById('adminList').innerHTML = products.map(p => `
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <p class="font-bold text-sm truncate">${p.name}</p>
-            <p class="text-[11px] text-slate-400">${p.category} &bull; ${formatIDR(p.price)} &bull; Stok: ${p.stock}</p>
+        let history = Array.isArray(raw.history)
+          ? raw.history
+              .filter((h) => h && typeof h === 'object' && Number.isFinite(Number(h.p)))
+              .map((h) => ({
+                t: sanitizeText(h.t || 'Riwayat', 28),
+                p: Math.max(0, Math.round(Number(h.p) || 0))
+              }))
+              .slice(-MAX_HISTORY_POINTS)
+          : [];
+
+        if (history.length === 0) {
+          history = [{ t: 'Awal', p: price }];
+        } else if (history[history.length - 1].p !== price) {
+          history = [...history, { t: 'Terbaru', p: price }].slice(-MAX_HISTORY_POINTS);
+        }
+
+        return { id, name, category, price, stock, description, createdAt, history };
+      }
+
+      function normalizeStateObject(candidate) {
+        const fallback = createDefaultState();
+        if (!candidate || typeof candidate !== 'object') return fallback;
+
+        const rawSettings = candidate.settings && typeof candidate.settings === 'object' ? candidate.settings : {};
+        const wa = normalizeWaNumber(rawSettings.waNumber || fallback.settings.waNumber);
+        const pin = sanitizeText(rawSettings.adminPin || fallback.settings.adminPin, 16);
+
+        const settings = {
+          waNumber: /^62\d{8,15}$/.test(wa) ? wa : fallback.settings.waNumber,
+          qrisUrl: sanitizeImageUrl(rawSettings.qrisUrl || fallback.settings.qrisUrl),
+          storeOpen: typeof rawSettings.storeOpen === 'boolean' ? rawSettings.storeOpen : true,
+          adminPin: pin.length >= 4 ? pin : fallback.settings.adminPin
+        };
+
+        let products = [];
+        if (Array.isArray(candidate.products)) {
+          products = candidate.products
+            .map((p, idx) => normalizeProduct(p, idx))
+            .filter(Boolean);
+        } else {
+          products = fallback.products;
+        }
+
+        return {
+          version: SCHEMA_VERSION,
+          updatedAt: new Date().toISOString(),
+          settings,
+          products
+        };
+      }
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            return normalizeStateObject(parsed);
+          }
+
+          // Graceful one-time migration check if v1 keys exist
+          const legacyWa = localStorage.getItem('rapuneo_wa_v1');
+          const initial = createDefaultState();
+          if (legacyWa) {
+            const normalizedWa = normalizeWaNumber(legacyWa);
+            if (/^62\d{8,15}$/.test(normalizedWa)) {
+              initial.settings.waNumber = normalizedWa;
+            }
+          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+          return initial;
+        } catch (_err) {
+          return createDefaultState();
+        }
+      }
+
+      function persistState() {
+        state.updatedAt = new Date().toISOString();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_err) {
+          showToast('Penyimpanan browser penuh atau dibatasi.', 'error');
+        }
+      }
+
+      let state = loadState();
+
+      /* ---------------------------------------------------------------------
+       * 4. UI RUNTIME STATE
+       * ------------------------------------------------------------------- */
+      let activeCategory = 'ALL';
+      let searchQuery = '';
+      let activeSort = 'newest';
+
+      let selectedProduct = null;
+      let currentOrder = null;
+      let priceChartInstance = null;
+      let qrisImageLoadedOk = false;
+
+      let adminUnlocked = false;
+      let activeAdminTab = 'products';
+      let confirmCallback = null;
+
+      /* ---------------------------------------------------------------------
+       * 5. TOP-LAYER TOAST NOTIFICATIONS (Popover API + Screen Reader Safe)
+       * ------------------------------------------------------------------- */
+      const toastRegion = document.getElementById('toastRegion');
+      const srAnnouncer = document.getElementById('srAnnouncer');
+      const activeToasts = [];
+
+      function repositionToasts() {
+        let offset = 0;
+        for (let i = activeToasts.length - 1; i >= 0; i--) {
+          const item = activeToasts[i];
+          item.el.style.setProperty('--toast-offset', offset + 'px');
+          offset += item.el.offsetHeight + 10;
+        }
+      }
+
+      function dismissToast(toastObj) {
+        const idx = activeToasts.indexOf(toastObj);
+        if (idx === -1) return;
+        activeToasts.splice(idx, 1);
+        clearTimeout(toastObj.timer);
+
+        const isMobile = window.matchMedia && window.matchMedia('(max-width: 639px)').matches;
+        toastObj.el.style.opacity = '0';
+        toastObj.el.style.transform = isMobile ? 'translateY(-8px)' : 'translateY(8px)';
+        setTimeout(() => {
+          try {
+            if (typeof toastObj.el.hidePopover === 'function' && toastObj.el.matches(':popover-open')) {
+              toastObj.el.hidePopover();
+            }
+          } catch (_e) { /* ignore */ }
+          toastObj.el.remove();
+          repositionToasts();
+        }, 180);
+      }
+
+      function showToast(message, variant = 'success') {
+        const cleanMsg = sanitizeText(message, 220);
+        if (!cleanMsg) return;
+
+        // Announce for screen readers
+        if (typeof document.body.ariaNotify === 'function') {
+          document.body.ariaNotify(cleanMsg);
+        } else if (srAnnouncer) {
+          srAnnouncer.textContent = '';
+          setTimeout(() => { srAnnouncer.textContent = cleanMsg; }, 20);
+        }
+
+        const palette = {
+          success: {
+            border: 'border-emerald-500/40',
+            iconBg: 'bg-emerald-500/15 text-emerald-400',
+            icon: '<path d="M20 6 9 17l-5-5"/>'
+          },
+          info: {
+            border: 'border-indigo-500/40',
+            iconBg: 'bg-indigo-500/15 text-indigo-400',
+            icon: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'
+          },
+          error: {
+            border: 'border-rose-500/45',
+            iconBg: 'bg-rose-500/15 text-rose-400',
+            icon: '<circle cx="12" cy="12" r="10"/><line x1="15" x2="9" y1="9" y2="15"/><line x1="9" x2="15" y1="9" y2="15"/>'
+          }
+        }[variant] || {
+          border: 'border-indigo-500/40',
+          iconBg: 'bg-indigo-500/15 text-indigo-400',
+          icon: '<path d="M20 6 9 17l-5-5"/>'
+        };
+
+        const toastEl = document.createElement('div');
+        toastEl.className = 'toast-popover';
+        toastEl.setAttribute('popover', 'manual');
+
+        toastEl.innerHTML = `
+          <div class="glass-modal rounded-2xl p-3.5 border ${palette.border} flex items-center gap-3 shadow-2xl">
+            <div class="w-8 h-8 rounded-xl ${palette.iconBg} flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                ${palette.icon}
+              </svg>
+            </div>
+            <p class="text-xs sm:text-sm font-semibold text-slate-100 flex-1 leading-snug">${escapeHTML(cleanMsg)}</p>
+            <button type="button" class="toast-close-btn w-7 h-7 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center shrink-0 transition" aria-label="Tutup notifikasi">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+              </svg>
+            </button>
           </div>
-          <div class="flex gap-1.5 shrink-0">
-            <button onclick="editProduct('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-600/80 hover:bg-amber-500 text-xs font-semibold">Edit</button>
-            <button onclick="deleteProduct('${p.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-xs font-semibold">Hapus</button>
-          </div>
-        </div>
-      `).join('');
-    }
+        `;
 
-    renderProducts();
+        toastRegion.appendChild(toastEl);
+        try {
+          if (typeof toastEl.showPopover === 'function') {
+            toastEl.showPopover();
+          }
+        } catch (_e) { /* fallback to fixed CSS positioning */ }
+
+        const toastObj = { el: toastEl, timer: null };
+        const startTimer = () => {
+          clearTimeout(toastObj.timer);
+          toastObj.timer = setTimeout(() => dismissToast(toastObj), 3400);
+        };
+
+        toastEl.querySelector('.toast-close-btn').addEventListener('click', () => dismissToast(toastObj));
+        toastEl.addEventListener('mouseenter', () => clearTimeout(toastObj.timer));
+        toastEl.addEventListener('mouseleave', startTimer);
+        toastEl.addEventListener('focusin', () => clearTimeout(toastObj.timer));
+        toastEl.addEventListener('focusout', startTimer);
+
+        // Keep max 4 visible toasts
+        if (activeToasts.length >= 4) {
+          dismissToast(activeToasts[0]);
+        }
+
+        activeToasts.push(toastObj);
+        repositionToasts();
+        requestAnimationFrame(repositionToasts);
+        startTimer();
+      }
+
+      /* ---------------------------------------------------------------------
+       * 6. MODAL HELPERS (<dialog> + Light Dismiss Fallback + Custom Confirm)
+       * ------------------------------------------------------------------- */
+      function openDialog(dialogEl) {
+        if (!dialogEl) return;
+        if (!dialogEl.open) {
+          dialogEl.showModal();
+        }
+        // Re-promote active toasts above newly opened dialog in Top Layer
+        activeToasts.forEach((t) => {
+          try {
+            if (typeof t.el.hidePopover === 'function' && t.el.matches(':popover-open')) {
+              t.el.hidePopover();
+              t.el.showPopover();
+            }
+          } catch (_e) { /* ignore */ }
+        });
+      }
+
+      function closeDialog(dialogEl) {
+        if (dialogEl && dialogEl.open) {
+          dialogEl.close();
+        }
+      }
+
+      // Wire [data-close-dialog] buttons
+      document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-close-dialog');
+          closeDialog(document.getElementById(targetId));
+        });
+      });
+
+      // Fallback light-dismiss (click outside backdrop) for browsers without <dialog closedby="any">
+      if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
+        const isPointerOutside = (e, dialog) => {
+          const rect = dialog.getBoundingClientRect();
+          return (
+            e.clientX < rect.left ||
+            e.clientX > rect.right ||
+            e.clientY < rect.top ||
+            e.clientY > rect.bottom
+          );
+        };
+
+        document.querySelectorAll('dialog[closedby="any"]').forEach((dialog) => {
+          let pressedOutside = false;
+          dialog.addEventListener('pointerdown', (e) => {
+            pressedOutside = e.target === dialog && isPointerOutside(e, dialog);
+          });
+          dialog.addEventListener('pointerup', (e) => {
+            if (pressedOutside && e.target === dialog && isPointerOutside(e, dialog)) {
+              dialog.close();
+            }
+            pressedOutside = false;
+          });
+        });
+      }
+
+      // Custom Confirmation Modal (replaces native confirm())
+      const confirmModal = document.getElementById('confirmModal');
+      const confirmModalTitle = document.getElementById('confirmModalTitle');
+      const confirmModalMessage = document.getElementById('confirmModalMessage');
+      const confirmAcceptBtn = document.getElementById('confirmAcceptBtn');
+      const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+
+      function askConfirmation({ title, message, confirmLabel = 'Ya, Lanjutkan', danger = true, onConfirm }) {
+        confirmModalTitle.textContent = title || 'Konfirmasi';
+        confirmModalMessage.textContent = message || 'Apakah kamu yakin ingin melanjutkan?';
+        confirmAcceptBtn.textContent = confirmLabel;
+        confirmAcceptBtn.className = danger
+          ? 'px-4 py-2.5 min-h-[42px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition'
+          : 'px-4 py-2.5 min-h-[42px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition';
+
+        confirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+        openDialog(confirmModal);
+      }
+
+      confirmCancelBtn.addEventListener('click', () => {
+        confirmCallback = null;
+        closeDialog(confirmModal);
+      });
+
+      confirmAcceptBtn.addEventListener('click', () => {
+        const fn = confirmCallback;
+        confirmCallback = null;
+        closeDialog(confirmModal);
+        if (fn) fn();
+      });
+
+      confirmModal.addEventListener('close', () => {
+        confirmCallback = null;
+      });
+
+      /* ---------------------------------------------------------------------
+       * 7. STORE STATUS, PRICE TREND & STOCK HELPERS
+       * ------------------------------------------------------------------- */
+      function renderStoreStatusUI() {
+        const isOpen = Boolean(state.settings.storeOpen);
+        const navPill = document.getElementById('navStoreStatus');
+        const navDot = document.getElementById('navStatusDot');
+        const navText = document.getElementById('navStatusText');
+        const closedBanner = document.getElementById('closedBanner');
+
+        if (isOpen) {
+          navPill.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 bg-emerald-500/10 text-emerald-300 border-emerald-500/30';
+          navDot.className = 'w-2 h-2 rounded-full shrink-0 bg-emerald-400 animate-pulse';
+          navText.textContent = 'Online \u2022 Buka';
+          closedBanner.classList.add('hidden');
+        } else {
+          navPill.className = 'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap shrink-0 bg-amber-500/10 text-amber-300 border-amber-500/30';
+          navDot.className = 'w-2 h-2 rounded-full shrink-0 bg-amber-400';
+          navText.textContent = 'Toko Tutup';
+          closedBanner.classList.remove('hidden');
+        }
+      }
+
+      function getStockMeta(stock) {
+        const s = Number(stock) || 0;
+        if (s <= 0) {
+          return {
+            label: 'Habis',
+            detailLabel: 'Stok Habis',
+            classes: 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+          };
+        }
+        if (s <= 3) {
+          return {
+            label: `Sisa Sedikit (${s})`,
+            detailLabel: `Sisa Sedikit \u2022 ${s} unit`,
+            classes: 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+          };
+        }
+        return {
+          label: `Tersedia (${s})`,
+          detailLabel: `Tersedia \u2022 ${s} unit`,
+          classes: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+        };
+      }
+
+      function getPriceTrendMeta(product) {
+        const hist = Array.isArray(product.history) ? product.history : [];
+        if (hist.length < 2) {
+          return {
+            type: 'stable',
+            label: 'Stabil',
+            tooltip: 'Belum ada perubahan harga sebelumnya',
+            classes: 'bg-slate-800/90 text-slate-300 border border-slate-700/80',
+            svg: '<line x1="5" x2="19" y1="12" y2="12"/>'
+          };
+        }
+
+        const prev = Number(hist[hist.length - 2].p) || 0;
+        const curr = Number(product.price) || 0;
+        const diff = curr - prev;
+
+        if (diff === 0 || prev === 0) {
+          return {
+            type: 'stable',
+            label: 'Stabil',
+            tooltip: `Stabil dibanding titik sebelumnya (${formatIDR(prev)})`,
+            classes: 'bg-slate-800/90 text-slate-300 border border-slate-700/80',
+            svg: '<line x1="5" x2="19" y1="12" y2="12"/>'
+          };
+        }
+
+        const pct = Math.max(1, Math.round((Math.abs(diff) / prev) * 100));
+        if (diff < 0) {
+          return {
+            type: 'down',
+            label: `Turun ${pct}%`,
+            tooltip: `Turun dari ${formatIDR(prev)}`,
+            classes: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30',
+            svg: '<polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/>'
+          };
+        }
+
+        return {
+          type: 'up',
+          label: `Naik ${pct}%`,
+          tooltip: `Naik dari ${formatIDR(prev)}`,
+          classes: 'bg-amber-500/15 text-amber-300 border border-amber-500/30',
+          svg: '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>'
+        };
+      }
+
+      /* ---------------------------------------------------------------------
+       * 8. CATALOG RENDERING (Category Pills, Search, Sort & Product Cards)
+       * ------------------------------------------------------------------- */
+      function getOrderedCategories() {
+        const counts = new Map();
+        state.products.forEach((p) => {
+          counts.set(p.category, (counts.get(p.category) || 0) + 1);
+        });
+
+        const uniqueCats = Array.from(counts.keys());
+        uniqueCats.sort((a, b) => {
+          const idxA = DEFAULT_CATEGORIES_ORDER.indexOf(a);
+          const idxB = DEFAULT_CATEGORIES_ORDER.indexOf(b);
+          if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+          if (idxA !== -1) return -1;
+          if (idxB !== -1) return 1;
+          return a.localeCompare(b, 'id');
+        });
+
+        return { uniqueCats, counts };
+      }
+
+      function renderCategoryPills() {
+        const container = document.getElementById('categoryPills');
+        const { uniqueCats, counts } = getOrderedCategories();
+
+        if (activeCategory !== 'ALL' && !counts.has(activeCategory)) {
+          activeCategory = 'ALL';
+        }
+
+        const allItems = [
+          { key: 'ALL', label: 'Semua', count: state.products.length },
+          ...uniqueCats.map((c) => ({ key: c, label: c, count: counts.get(c) || 0 }))
+        ];
+
+        container.innerHTML = allItems.map((item) => {
+          const isActive = activeCategory === item.key;
+          const btnClass = isActive
+            ? 'bg-indigo-600 text-white border-indigo-400/60 shadow-md shadow-indigo-600/25'
+            : 'bg-slate-900/85 hover:bg-slate-800/90 text-slate-300 hover:text-white border-slate-800';
+          const badgeClass = isActive
+            ? 'bg-white/20 text-white'
+            : 'bg-slate-800 text-slate-400';
+
+          return `
+            <button type="button" role="tab" aria-selected="${isActive ? 'true' : 'false'}"
+              data-category-pill="${escapeHTML(item.key)}"
+              class="inline-flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-full text-xs font-bold border transition whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${btnClass}">
+              <span>${escapeHTML(item.label)}</span>
+              <span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${badgeClass}">${item.count}</span>
+            </button>
+          `;
+        }).join('');
+
+        // Also update <datalist> suggestions in Admin Product Form
+        const datalist = document.getElementById('categorySuggestions');
+        if (datalist) {
+          const mergedSuggestions = Array.from(new Set([...DEFAULT_CATEGORIES_ORDER, ...uniqueCats]));
+          datalist.innerHTML = mergedSuggestions
+            .map((c) => `<option value="${escapeHTML(c)}"></option>`)
+            .join('');
+        }
+      }
+
+      function renderCatalog() {
+        renderCategoryPills();
+
+        const grid = document.getElementById('productGrid');
+        const emptyState = document.getElementById('emptyState');
+        const metaText = document.getElementById('catalogMetaText');
+        const resetFilterBtn = document.getElementById('resetFilterBtn');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+        const q = searchQuery.trim().toLowerCase();
+        clearSearchBtn.classList.toggle('hidden', q.length === 0);
+
+        const isFiltered = q.length > 0 || activeCategory !== 'ALL';
+        resetFilterBtn.classList.toggle('hidden', !isFiltered);
+
+        const filtered = state.products.filter((p) => {
+          const matchCat = activeCategory === 'ALL' || p.category === activeCategory;
+          if (!matchCat) return false;
+          if (!q) return true;
+          return (
+            p.name.toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q) ||
+            (p.description && p.description.toLowerCase().includes(q))
+          );
+        });
+
+        // Sort copy
+        const sorted = [...filtered].sort((a, b) => {
+          if (activeSort === 'price_asc') return a.price - b.price;
+          if (activeSort === 'price_desc') return b.price - a.price;
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+
+        metaText.textContent = isFiltered
+          ? `Menampilkan ${sorted.length} dari ${state.products.length} item`
+          : `Menampilkan seluruh katalog (${sorted.length} item)`;
+
+        if (sorted.length === 0) {
+          grid.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+
+        emptyState.classList.add('hidden');
+
+        grid.innerHTML = sorted.map((p) => {
+          const stockMeta = getStockMeta(p.stock);
+          const trendMeta = getPriceTrendMeta(p);
+          const isOut = p.stock <= 0;
+
+          return `
+            <article class="glass-card rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-4 hover:border-indigo-500/50 hover:-translate-y-0.5 transition-all duration-200 group">
+              <div>
+                <!-- Top Badges: Category & Stock -->
+                <div class="flex items-center justify-between gap-2 mb-2.5">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 truncate max-w-[60%]">
+                    ${escapeHTML(p.category)}
+                  </span>
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${stockMeta.classes}">
+                    ${escapeHTML(stockMeta.label)}
+                  </span>
+                </div>
+
+                <!-- Item Name & Short Description -->
+                <h2 class="text-base sm:text-lg font-extrabold text-white group-hover:text-indigo-200 transition-colors leading-snug">
+                  ${escapeHTML(p.name)}
+                </h2>
+                <p class="text-xs text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
+                  ${escapeHTML(p.description)}
+                </p>
+              </div>
+
+              <!-- Price, Trend & Action CTA -->
+              <div class="pt-3.5 border-t border-slate-800/80 space-y-3">
+                <div class="flex items-end justify-between gap-2">
+                  <div>
+                    <span class="block text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Harga Saat Ini</span>
+                    <span class="text-lg sm:text-xl font-extrabold text-emerald-400 tabular-nums leading-tight">
+                      ${escapeHTML(formatIDR(p.price))}
+                    </span>
+                  </div>
+                  <span title="${escapeHTML(trendMeta.tooltip)}"
+                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold shrink-0 ${trendMeta.classes}">
+                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      ${trendMeta.svg}
+                    </svg>
+                    <span>${escapeHTML(trendMeta.label)}</span>
+                  </span>
+                </div>
+
+                <button type="button" data-open-product="${escapeHTML(p.id)}"
+                  class="w-full min-h-[44px] py-2.5 px-4 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
+                    isOut
+                      ? 'bg-slate-800/90 hover:bg-slate-800 text-slate-300 border border-slate-700'
+                      : 'bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white shadow-md shadow-indigo-600/20'
+                  }">
+                  <span>${isOut ? 'Detail &amp; Grafik (Habis)' : 'Detail &amp; Beli'}</span>
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                  </svg>
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      /* ---------------------------------------------------------------------
+       * 9. PRODUCT DETAIL MODAL, CHART.JS & 2-STEP QRIS CHECKOUT
+       * ------------------------------------------------------------------- */
+      const buyModal = document.getElementById('buyModal');
+      const buyerUsernameInput = document.getElementById('buyerUsername');
+      const usernameErrorEl = document.getElementById('usernameError');
+      const buyerQtyInput = document.getElementById('buyerQty');
+      const qtyMinusBtn = document.getElementById('qtyMinusBtn');
+      const qtyPlusBtn = document.getElementById('qtyPlusBtn');
+      const qtyHelperEl = document.getElementById('qtyHelper');
+      const checkoutTotalText = document.getElementById('checkoutTotalText');
+      const proceedPaymentBtn = document.getElementById('proceedPaymentBtn');
+      const proceedPaymentBtnLabel = document.getElementById('proceedPaymentBtnLabel');
+
+      let usernameTouched = false;
+
+      function setModalStep(step) {
+        const step1 = document.getElementById('checkoutStep1');
+        const step2 = document.getElementById('checkoutStep2');
+        const ind1 = document.getElementById('stepIndicator1');
+        const ind2 = document.getElementById('stepIndicator2');
+        const badge2 = document.getElementById('stepBadge2');
+        const body = document.getElementById('buyModalBody');
+
+        if (step === 1) {
+          step1.classList.remove('hidden');
+          step2.classList.add('hidden');
+          ind1.className = 'flex items-center gap-1.5 text-indigo-300';
+          ind2.className = 'flex items-center gap-1.5 text-slate-500';
+          badge2.className = 'w-5 h-5 rounded-full bg-slate-800 text-slate-400 text-[11px] flex items-center justify-center font-bold';
+        } else {
+          step1.classList.add('hidden');
+          step2.classList.remove('hidden');
+          ind1.className = 'flex items-center gap-1.5 text-emerald-400';
+          ind2.className = 'flex items-center gap-1.5 text-indigo-300';
+          badge2.className = 'w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center font-bold';
+        }
+        body.scrollTop = 0;
+      }
+
+      function validateRobloxUsername(showErrors = true) {
+        const val = buyerUsernameInput.value.trim().replace(/^@+/, '');
+        let error = '';
+
+        if (!val) {
+          error = 'Username Roblox wajib diisi sebelum lanjut pembayaran.';
+        } else if (val.length < 3 || val.length > 20) {
+          error = 'Username Roblox harus terdiri dari 3 hingga 20 karakter.';
+        } else if (!/^[A-Za-z0-9_]+$/.test(val)) {
+          error = 'Hanya boleh huruf, angka, dan underscore (_) tanpa spasi.';
+        }
+
+        if (error && showErrors) {
+          buyerUsernameInput.setAttribute('aria-invalid', 'true');
+          buyerUsernameInput.classList.add('border-rose-500');
+          buyerUsernameInput.classList.remove('border-slate-700');
+          usernameErrorEl.textContent = error;
+          usernameErrorEl.classList.remove('hidden');
+        } else if (!error) {
+          buyerUsernameInput.removeAttribute('aria-invalid');
+          buyerUsernameInput.classList.remove('border-rose-500');
+          buyerUsernameInput.classList.add('border-slate-700');
+          usernameErrorEl.textContent = '';
+          usernameErrorEl.classList.add('hidden');
+        }
+
+        return error ? null : val;
+      }
+
+      function syncQuantityAndTotal({ commitInput = true } = {}) {
+        if (!selectedProduct) return;
+        const maxStock = Math.max(0, Number(selectedProduct.stock) || 0);
+
+        if (maxStock <= 0) {
+          buyerQtyInput.value = '0';
+          buyerQtyInput.disabled = true;
+          qtyMinusBtn.disabled = true;
+          qtyPlusBtn.disabled = true;
+          qtyHelperEl.textContent = 'Stok sedang kosong';
+          checkoutTotalText.textContent = formatIDR(0);
+          proceedPaymentBtn.disabled = true;
+          proceedPaymentBtnLabel.textContent = 'Stok Habis';
+          return;
+        }
+
+        buyerQtyInput.disabled = false;
+        const raw = buyerQtyInput.value.trim();
+        let parsed = parseInt(raw, 10);
+        let qty;
+
+        if (!commitInput && (raw === '' || !Number.isFinite(parsed) || parsed < 1)) {
+          // Allow empty or transient "0" while the user is actively editing/backspacing
+          qty = 1;
+        } else {
+          if (!Number.isFinite(parsed) || parsed < 1) parsed = 1;
+          if (parsed > maxStock) parsed = maxStock;
+          qty = parsed;
+          if (commitInput || parsed === maxStock || String(parsed) !== raw) {
+            buyerQtyInput.value = String(qty);
+          }
+        }
+
+        qtyMinusBtn.disabled = qty <= 1;
+        qtyPlusBtn.disabled = qty >= maxStock;
+        qtyHelperEl.textContent = `Maks. ${maxStock} unit tersedia`;
+
+        const total = selectedProduct.price * qty;
+        checkoutTotalText.textContent = formatIDR(total);
+
+        if (!state.settings.storeOpen) {
+          proceedPaymentBtn.disabled = true;
+          proceedPaymentBtnLabel.textContent = 'Toko Sedang Tutup Sementara';
+        } else {
+          proceedPaymentBtn.disabled = false;
+          proceedPaymentBtnLabel.textContent = `Lanjut Pembayaran \u2022 ${formatIDR(total)}`;
+        }
+      }
+
+      function renderPriceHistoryChart(product) {
+        const canvas = document.getElementById('priceChart');
+        const statsRow = document.getElementById('chartStatsRow');
+        if (!canvas || typeof Chart === 'undefined') return;
+
+        if (priceChartInstance) {
+          priceChartInstance.destroy();
+          priceChartInstance = null;
+        }
+
+        const hist = Array.isArray(product.history) && product.history.length > 0
+          ? product.history
+          : [{ t: 'Sekarang', p: product.price }];
+
+        const prices = hist.map((h) => Number(h.p) || 0);
+        const minP = Math.min(...prices);
+        const maxP = Math.max(...prices);
+        statsRow.textContent = `Min: ${formatCompactIDR(minP)} \u2022 Maks: ${formatCompactIDR(maxP)}`;
+
+        const ctx = canvas.getContext('2d');
+        const gradient = ctx.createLinearGradient(0, 0, 0, 176);
+        gradient.addColorStop(0, 'rgba(16, 185, 129, 0.36)');
+        gradient.addColorStop(1, 'rgba(16, 185, 129, 0.01)');
+
+        priceChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: hist.map((h) => h.t),
+            datasets: [
+              {
+                label: 'Harga',
+                data: prices,
+                borderColor: '#10b981',
+                borderWidth: 2.5,
+                backgroundColor: gradient,
+                fill: true,
+                tension: 0.35,
+                pointBackgroundColor: '#090d16',
+                pointBorderColor: '#10b981',
+                pointBorderWidth: 2,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                pointHoverBackgroundColor: '#10b981'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+              intersect: false,
+              mode: 'index'
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: 'rgba(15, 23, 42, 0.95)',
+                titleColor: '#94a3b8',
+                bodyColor: '#34d399',
+                borderColor: 'rgba(16, 185, 129, 0.35)',
+                borderWidth: 1,
+                padding: 10,
+                displayColors: false,
+                callbacks: {
+                  label: (context) => formatIDR(context.parsed.y)
+                }
+              }
+            },
+            scales: {
+              x: {
+                ticks: {
+                  color: '#94a3b8',
+                  font: { size: 10, family: "'Plus Jakarta Sans', sans-serif" },
+                  maxRotation: 0,
+                  autoSkip: true,
+                  maxTicksLimit: 6
+                },
+                grid: {
+                  color: 'rgba(148, 163, 184, 0.06)'
+                }
+              },
+              y: {
+                ticks: {
+                  color: '#94a3b8',
+                  font: { size: 10, family: "'Plus Jakarta Sans', sans-serif" },
+                  maxTicksLimit: 5,
+                  callback: (val) => formatCompactIDR(val)
+                },
+                grid: {
+                  color: 'rgba(148, 163, 184, 0.08)'
+                }
+              }
+            }
+          }
+        });
+      }
+
+      function openProductModal(productId) {
+        const prod = state.products.find((p) => p.id === productId);
+        if (!prod) return;
+
+        selectedProduct = prod;
+        currentOrder = null;
+        usernameTouched = false;
+
+        // Populate header & info
+        document.getElementById('modalCategoryBadge').textContent = prod.category;
+        document.getElementById('buyModalTitle').textContent = prod.name;
+
+        const stockMeta = getStockMeta(prod.stock);
+        const modalStockBadge = document.getElementById('modalStockBadge');
+        modalStockBadge.textContent = stockMeta.detailLabel;
+        modalStockBadge.className = `inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${stockMeta.classes}`;
+
+        document.getElementById('modalUnitPrice').textContent = formatIDR(prod.price);
+
+        const trendMeta = getPriceTrendMeta(prod);
+        const trendEl = document.getElementById('modalTrendBadge');
+        trendEl.className = `inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold ${trendMeta.classes}`;
+        trendEl.title = trendMeta.tooltip;
+        trendEl.innerHTML = `
+          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            ${trendMeta.svg}
+          </svg>
+          <span>${escapeHTML(trendMeta.label)}</span>
+        `;
+
+        document.getElementById('modalDescription').textContent = prod.description;
+
+        // Clear validation errors while preserving previously typed username for smoother repeat orders
+        buyerUsernameInput.removeAttribute('aria-invalid');
+        buyerUsernameInput.classList.remove('border-rose-500');
+        buyerUsernameInput.classList.add('border-slate-700');
+        usernameErrorEl.classList.add('hidden');
+
+        buyerQtyInput.value = prod.stock > 0 ? '1' : '0';
+        setModalStep(1);
+        syncQuantityAndTotal();
+
+        // Open dialog BEFORE initializing Chart.js so canvas width/height are computed properly
+        openDialog(buyModal);
+        renderPriceHistoryChart(prod);
+      }
+
+      function loadQrisPreviewInCheckout() {
+        const loadingBox = document.getElementById('qrisLoadingBox');
+        const wrapper = document.getElementById('qrisImageWrapper');
+        const img = document.getElementById('qrisImage');
+        const fallback = document.getElementById('qrisFallbackBox');
+
+        qrisImageLoadedOk = false;
+        wrapper.classList.add('hidden');
+        fallback.classList.add('hidden');
+        loadingBox.classList.remove('hidden');
+
+        img.onload = null;
+        img.onerror = null;
+        img.removeAttribute('src');
+
+        img.onload = () => {
+          qrisImageLoadedOk = true;
+          loadingBox.classList.add('hidden');
+          fallback.classList.add('hidden');
+          wrapper.classList.remove('hidden');
+        };
+
+        img.onerror = () => {
+          qrisImageLoadedOk = false;
+          loadingBox.classList.add('hidden');
+          wrapper.classList.add('hidden');
+          fallback.classList.remove('hidden');
+        };
+
+        img.src = sanitizeImageUrl(state.settings.qrisUrl);
+      }
+
+      // Username validation event timing (blur -> validate if touched; input -> clear error)
+      buyerUsernameInput.addEventListener('blur', () => {
+        if (buyerUsernameInput.value.trim().length > 0 || usernameTouched) {
+          usernameTouched = true;
+          validateRobloxUsername(true);
+        }
+      });
+
+      buyerUsernameInput.addEventListener('input', () => {
+        if (buyerUsernameInput.hasAttribute('aria-invalid')) {
+          validateRobloxUsername(false);
+        }
+      });
+
+      // Quantity buttons & input
+      qtyMinusBtn.addEventListener('click', () => {
+        const curr = parseInt(buyerQtyInput.value, 10) || 1;
+        buyerQtyInput.value = String(Math.max(1, curr - 1));
+        syncQuantityAndTotal({ commitInput: true });
+      });
+
+      qtyPlusBtn.addEventListener('click', () => {
+        if (!selectedProduct) return;
+        const curr = parseInt(buyerQtyInput.value, 10) || 1;
+        buyerQtyInput.value = String(Math.min(selectedProduct.stock, curr + 1));
+        syncQuantityAndTotal({ commitInput: true });
+      });
+
+      buyerQtyInput.addEventListener('input', () => {
+        syncQuantityAndTotal({ commitInput: false });
+      });
+
+      buyerQtyInput.addEventListener('blur', () => {
+        syncQuantityAndTotal({ commitInput: true });
+      });
+
+      buyerQtyInput.addEventListener('change', () => {
+        syncQuantityAndTotal({ commitInput: true });
+      });
+
+      // Checkout Form Submit -> Transition to Step 2 QRIS Payment
+      document.getElementById('checkoutForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!selectedProduct) return;
+
+        if (!state.settings.storeOpen) {
+          showToast('Maaf, toko sedang tutup sementara.', 'error');
+          return;
+        }
+        if (selectedProduct.stock <= 0) {
+          showToast('Stok item ini sedang habis.', 'error');
+          return;
+        }
+
+        usernameTouched = true;
+        const validUsername = validateRobloxUsername(true);
+        if (!validUsername) {
+          buyerUsernameInput.focus();
+          return;
+        }
+
+        syncQuantityAndTotal();
+        const qty = Math.max(1, Math.min(selectedProduct.stock, parseInt(buyerQtyInput.value, 10) || 1));
+        const total = selectedProduct.price * qty;
+
+        currentOrder = {
+          orderId: currentOrder ? currentOrder.orderId : generateOrderId(),
+          productId: selectedProduct.id,
+          productName: selectedProduct.name,
+          category: selectedProduct.category,
+          qty,
+          unitPrice: selectedProduct.price,
+          total,
+          username: validUsername,
+          createdAtText: formatOrderTimestamp()
+        };
+
+        document.getElementById('orderIdBadge').textContent = '#' + currentOrder.orderId;
+        document.getElementById('summaryItemQty').textContent = `${currentOrder.productName} (${currentOrder.qty}x)`;
+        document.getElementById('summaryUsername').textContent = '@' + currentOrder.username;
+        document.getElementById('qrisTotalNominal').textContent = formatIDR(currentOrder.total);
+
+        loadQrisPreviewInCheckout();
+        setModalStep(2);
+      });
+
+      // Back to Step 1
+      document.getElementById('backToStep1Btn').addEventListener('click', () => {
+        setModalStep(1);
+      });
+
+      // Zoom QRIS Lightbox
+      document.getElementById('zoomQrBtn').addEventListener('click', () => {
+        const zoomModal = document.getElementById('qrisZoomModal');
+        const zoomImgWrap = document.getElementById('qrisZoomImgWrap');
+        const zoomImg = document.getElementById('qrisZoomImg');
+        const zoomFallback = document.getElementById('qrisZoomFallback');
+        const zoomAmount = document.getElementById('qrisZoomAmount');
+
+        zoomAmount.textContent = currentOrder ? formatIDR(currentOrder.total) : '';
+
+        if (qrisImageLoadedOk) {
+          zoomImg.src = sanitizeImageUrl(state.settings.qrisUrl);
+          zoomImgWrap.classList.remove('hidden');
+          zoomFallback.classList.add('hidden');
+        } else {
+          zoomImgWrap.classList.add('hidden');
+          zoomFallback.classList.remove('hidden');
+        }
+
+        openDialog(zoomModal);
+      });
+
+      // Copy Nominal to Clipboard
+      async function copyTextToClipboard(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch (_e) { /* fallback below */ }
+        }
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (_err) {
+          ok = false;
+        }
+        ta.remove();
+        return ok;
+      }
+
+      document.getElementById('copyNominalBtn').addEventListener('click', async () => {
+        if (!currentOrder) return;
+        const rawDigits = String(currentOrder.total);
+        const copied = await copyTextToClipboard(rawDigits);
+        if (copied) {
+          showToast(`Nominal ${formatIDR(currentOrder.total)} (${rawDigits}) berhasil disalin!`, 'success');
+        } else {
+          showToast(`Salin manual nominal: ${rawDigits}`, 'info');
+        }
+      });
+
+      // Confirm Payment & Send Proof via WhatsApp
+      document.getElementById('confirmWaPaymentBtn').addEventListener('click', () => {
+        if (!currentOrder) return;
+        const wa = normalizeWaNumber(state.settings.waNumber);
+        const messageLines = [
+          'Halo Admin *RAPUNEO*, saya sudah melakukan pembayaran via QRIS dan ingin konfirmasi pesanan:',
+          '',
+          '*DETAIL PESANAN*',
+          `\u2022 Order ID: #${currentOrder.orderId}`,
+          `\u2022 Item: ${currentOrder.productName}`,
+          `\u2022 Kategori: ${currentOrder.category}`,
+          `\u2022 Jumlah: ${currentOrder.qty}x`,
+          `\u2022 Total Harga: ${formatIDR(currentOrder.total)}`,
+          `\u2022 Username Roblox: @${currentOrder.username}`,
+          `\u2022 Waktu Pesan: ${currentOrder.createdAtText}`,
+          '',
+          'Berikut saya lampirkan screenshot bukti pembayaran QRIS. Mohon segera diproses ya, terima kasih!'
+        ];
+
+        const waUrl = `https://wa.me/${encodeURIComponent(wa)}?text=${encodeURIComponent(messageLines.join('\n'))}`;
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+        showToast('Membuka WhatsApp untuk pengiriman bukti pembayaran...', 'info');
+      });
+
+      // Hero "Tanya Stok via WA" button
+      document.getElementById('heroAskWaBtn').addEventListener('click', () => {
+        const wa = normalizeWaNumber(state.settings.waNumber);
+        const text = 'Halo Admin *RAPUNEO*, saya ingin bertanya mengenai ketersediaan stok item Roblox di website.';
+        window.open(`https://wa.me/${encodeURIComponent(wa)}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+      });
+
+      /* ---------------------------------------------------------------------
+       * 10. ADMIN PANEL (PIN AUTH + 3 TABS: PRODUK, PENGATURAN, BACKUP)
+       * ------------------------------------------------------------------- */
+      const pinModal = document.getElementById('pinModal');
+      const pinModalCard = document.getElementById('pinModalCard');
+      const adminPinInput = document.getElementById('adminPinInput');
+      const pinErrorMsg = document.getElementById('pinErrorMsg');
+      const togglePinVisBtn = document.getElementById('togglePinVisBtn');
+      const adminModal = document.getElementById('adminModal');
+
+      function switchAdminTab(tabName) {
+        activeAdminTab = tabName;
+        const map = {
+          products: { btn: 'tabBtnProducts', panel: 'tabPanelProducts' },
+          settings: { btn: 'tabBtnSettings', panel: 'tabPanelSettings' },
+          backup: { btn: 'tabBtnBackup', panel: 'tabPanelBackup' }
+        };
+
+        Object.entries(map).forEach(([key, ids]) => {
+          const btn = document.getElementById(ids.btn);
+          const panel = document.getElementById(ids.panel);
+          const isSelected = key === tabName;
+
+          btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+          if (isSelected) {
+            btn.className = 'admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold border-b-2 border-indigo-500 text-white bg-indigo-500/10 transition whitespace-nowrap';
+            panel.classList.remove('hidden');
+          } else {
+            btn.className = 'admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition whitespace-nowrap';
+            panel.classList.add('hidden');
+          }
+        });
+      }
+
+      document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          switchAdminTab(btn.getAttribute('data-admin-tab'));
+        });
+      });
+
+      function populateAdminSettingsFields() {
+        document.getElementById('settingWaInput').value = state.settings.waNumber;
+        document.getElementById('settingQrisInput').value = state.settings.qrisUrl;
+        document.getElementById('statusOpenRadio').checked = Boolean(state.settings.storeOpen);
+        document.getElementById('statusClosedRadio').checked = !state.settings.storeOpen;
+        document.getElementById('adminQrisCheckStatus').classList.add('hidden');
+      }
+
+      function renderAdminDashboard() {
+        // Update metrics
+        const totalProd = state.products.length;
+        const totalUnits = state.products.reduce((acc, p) => acc + (Number(p.stock) || 0), 0);
+        const outUnits = state.products.filter((p) => (Number(p.stock) || 0) <= 0).length;
+
+        document.getElementById('statTotalProducts').textContent = String(totalProd);
+        document.getElementById('statTotalStock').textContent = String(totalUnits);
+        document.getElementById('statOutStock').textContent = String(outUnits);
+
+        // Render product list with admin search filter
+        const q = (document.getElementById('adminSearchInput').value || '').trim().toLowerCase();
+        const listEl = document.getElementById('adminProductList');
+
+        const filtered = state.products.filter((p) =>
+          !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
+        );
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="text-center py-6 text-xs text-slate-400 bg-slate-900/50 border border-slate-800 rounded-2xl">
+              Belum ada produk yang cocok.
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map((p) => {
+          const stockMeta = getStockMeta(p.stock);
+          const ptsCount = Array.isArray(p.history) ? p.history.length : 1;
+          return `
+            <div class="bg-slate-900/90 border border-slate-800 hover:border-slate-700 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition">
+              <div class="min-w-0 space-y-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
+                    ${escapeHTML(p.category)}
+                  </span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md ${stockMeta.classes}">
+                    ${escapeHTML(stockMeta.label)}
+                  </span>
+                  <span class="text-[10px] text-slate-500 tabular-nums">${ptsCount} titik grafik</span>
+                </div>
+                <p class="font-bold text-sm text-white truncate">${escapeHTML(p.name)}</p>
+                <p class="text-xs font-extrabold text-emerald-400 tabular-nums">${escapeHTML(formatIDR(p.price))}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-admin-edit="${escapeHTML(p.id)}"
+                  class="px-3.5 py-2 min-h-[38px] rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-bold transition">
+                  Edit
+                </button>
+                <button type="button" data-admin-delete="${escapeHTML(p.id)}"
+                  class="px-3.5 py-2 min-h-[38px] rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold transition">
+                  Hapus
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function openAdminPanel() {
+        resetAdminProductForm();
+        populateAdminSettingsFields();
+        renderAdminDashboard();
+        switchAdminTab(activeAdminTab);
+        openDialog(adminModal);
+      }
+
+      // Open Admin Trigger (Checks session unlock or opens PIN modal)
+      document.getElementById('openAdminBtn').addEventListener('click', () => {
+        if (adminUnlocked) {
+          openAdminPanel();
+          return;
+        }
+        adminPinInput.value = '';
+        adminPinInput.type = 'password';
+        togglePinVisBtn.setAttribute('aria-pressed', 'false');
+        pinErrorMsg.classList.add('hidden');
+        openDialog(pinModal);
+        setTimeout(() => adminPinInput.focus(), 40);
+      });
+
+      // Toggle PIN Visibility
+      togglePinVisBtn.addEventListener('click', () => {
+        const isHidden = adminPinInput.type === 'password';
+        adminPinInput.type = isHidden ? 'text' : 'password';
+        togglePinVisBtn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+      });
+
+      adminPinInput.addEventListener('input', () => {
+        pinErrorMsg.classList.add('hidden');
+      });
+
+      // Submit PIN Login
+      document.getElementById('pinLoginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const entered = adminPinInput.value.trim();
+        if (entered === state.settings.adminPin) {
+          adminUnlocked = true;
+          closeDialog(pinModal);
+          openAdminPanel();
+          showToast('Berhasil masuk ke Panel Admin.', 'success');
+        } else {
+          pinErrorMsg.textContent = 'PIN Admin tidak sesuai. Silakan coba lagi.';
+          pinErrorMsg.classList.remove('hidden');
+          pinModalCard.classList.remove('animate-shake');
+          void pinModalCard.offsetWidth;
+          pinModalCard.classList.add('animate-shake');
+          adminPinInput.select();
+        }
+      });
+
+      // Lock Admin Session
+      document.getElementById('lockAdminBtn').addEventListener('click', () => {
+        adminUnlocked = false;
+        closeDialog(adminModal);
+        showToast('Sesi Panel Admin telah dikunci.', 'info');
+      });
+
+      /* ----- TAB 1: PRODUK CRUD ----- */
+      function resetAdminProductForm() {
+        document.getElementById('editProdId').value = '';
+        document.getElementById('prodName').value = '';
+        document.getElementById('prodCategory').value = '';
+        document.getElementById('prodPrice').value = '';
+        document.getElementById('prodStock').value = '5';
+        document.getElementById('prodDesc').value = '';
+
+        document.getElementById('productFormTitle').textContent = 'Tambah Produk Baru';
+        document.getElementById('saveProdSubmitBtn').textContent = 'Simpan Produk';
+        document.getElementById('editModeBadge').classList.add('hidden');
+        document.getElementById('cancelEditProdBtn').classList.add('hidden');
+        document.getElementById('adminProductForm').classList.remove('border-indigo-500/60');
+      }
+
+      document.getElementById('cancelEditProdBtn').addEventListener('click', () => {
+        resetAdminProductForm();
+      });
+
+      document.getElementById('adminSearchInput').addEventListener('input', () => {
+        renderAdminDashboard();
+      });
+
+      document.getElementById('adminProductForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const editId = document.getElementById('editProdId').value.trim();
+        const name = sanitizeText(document.getElementById('prodName').value, 80);
+        const category = sanitizeText(document.getElementById('prodCategory').value, 50);
+        const price = Math.max(0, Math.min(999999999, Math.round(Number(document.getElementById('prodPrice').value) || 0)));
+        const stock = Math.max(0, Math.min(99999, Math.round(Number(document.getElementById('prodStock').value) || 0)));
+        const description = sanitizeText(
+          document.getElementById('prodDesc').value ||
+            `Item ${name} original untuk ${category}. Pengiriman cepat via Trade/Gift in-game.`,
+          280
+        );
+
+        if (!name || !category) {
+          showToast('Nama item dan kategori wajib diisi.', 'error');
+          return;
+        }
+
+        const pointLabel = formatHistoryLabel();
+
+        if (editId) {
+          const idx = state.products.findIndex((p) => p.id === editId);
+          if (idx !== -1) {
+            const existing = state.products[idx];
+            const hist = Array.isArray(existing.history) ? [...existing.history] : [{ t: 'Awal', p: existing.price }];
+            if (existing.price !== price) {
+              hist.push({ t: pointLabel, p: price });
+            }
+            state.products[idx] = {
+              ...existing,
+              name,
+              category,
+              price,
+              stock,
+              description,
+              history: hist.slice(-MAX_HISTORY_POINTS)
+            };
+            showToast(`Produk "${name}" berhasil diperbarui.`, 'success');
+          }
+        } else {
+          const newProd = {
+            id: 'rpn-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+            name,
+            category,
+            price,
+            stock,
+            description,
+            createdAt: Date.now(),
+            history: [{ t: pointLabel, p: price }]
+          };
+          state.products.unshift(newProd);
+          showToast(`Produk "${name}" ditambahkan ke katalog.`, 'success');
+        }
+
+        persistState();
+        resetAdminProductForm();
+        renderAdminDashboard();
+        renderCatalog();
+      });
+
+      // Delegated Edit & Delete actions inside Admin Product List
+      document.getElementById('adminProductList').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-admin-edit]');
+        if (editBtn) {
+          const id = editBtn.getAttribute('data-admin-edit');
+          const prod = state.products.find((p) => p.id === id);
+          if (!prod) return;
+
+          document.getElementById('editProdId').value = prod.id;
+          document.getElementById('prodName').value = prod.name;
+          document.getElementById('prodCategory').value = prod.category;
+          document.getElementById('prodPrice').value = String(prod.price);
+          document.getElementById('prodStock').value = String(prod.stock);
+          document.getElementById('prodDesc').value = prod.description || '';
+
+          document.getElementById('productFormTitle').textContent = `Edit Produk: ${prod.name}`;
+          document.getElementById('saveProdSubmitBtn').textContent = 'Simpan Perubahan';
+          document.getElementById('editModeBadge').classList.remove('hidden');
+          document.getElementById('cancelEditProdBtn').classList.remove('hidden');
+          document.getElementById('adminProductForm').classList.add('border-indigo-500/60');
+
+          document.getElementById('adminModalBody').scrollTo({ top: 0, behavior: 'smooth' });
+          document.getElementById('prodPrice').focus();
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-admin-delete]');
+        if (delBtn) {
+          const id = delBtn.getAttribute('data-admin-delete');
+          const prod = state.products.find((p) => p.id === id);
+          if (!prod) return;
+
+          askConfirmation({
+            title: 'Hapus Produk?',
+            message: `Produk "${prod.name}" (${prod.category}) beserta seluruh riwayat harganya akan dihapus permanen.`,
+            confirmLabel: 'Ya, Hapus Produk',
+            danger: true,
+            onConfirm: () => {
+              state.products = state.products.filter((p) => p.id !== id);
+              if (document.getElementById('editProdId').value === id) {
+                resetAdminProductForm();
+              }
+              persistState();
+              renderAdminDashboard();
+              renderCatalog();
+              showToast(`Produk "${prod.name}" telah dihapus.`, 'info');
+            }
+          });
+        }
+      });
+
+      /* ----- TAB 2: PENGATURAN TOKO & PIN ----- */
+      document.getElementById('previewQrisSettingBtn').addEventListener('click', () => {
+        const statusBox = document.getElementById('adminQrisCheckStatus');
+        const url = sanitizeImageUrl(document.getElementById('settingQrisInput').value);
+
+        statusBox.className = 'mt-2.5 p-3 rounded-xl border border-slate-700 bg-slate-950 text-xs text-slate-300';
+        statusBox.textContent = 'Memeriksa gambar QRIS...';
+        statusBox.classList.remove('hidden');
+
+        const probe = new Image();
+        probe.onload = () => {
+          statusBox.className = 'mt-2.5 p-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-xs text-emerald-300 font-semibold';
+          statusBox.textContent = `Gambar QRIS berhasil dimuat (${probe.naturalWidth}x${probe.naturalHeight}px). Jangan lupa klik Simpan Pengaturan Toko.`;
+        };
+        probe.onerror = () => {
+          statusBox.className = 'mt-2.5 p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs text-amber-200';
+          statusBox.textContent = `File "${url}" belum ditemukan. Pastikan file sudah diupload ke repositori (misal qris.png) atau gunakan URL gambar yang valid. Sistem otomatis menampilkan placeholder aman sementara waktu.`;
+        };
+        probe.src = url;
+      });
+
+      document.getElementById('storeSettingsForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const normalizedWa = normalizeWaNumber(document.getElementById('settingWaInput').value);
+        if (!/^62\d{8,15}$/.test(normalizedWa)) {
+          showToast('Format nomor WhatsApp tidak valid. Gunakan awalan 62 (8-15 digit).', 'error');
+          document.getElementById('settingWaInput').focus();
+          return;
+        }
+
+        const qrisUrl = sanitizeImageUrl(document.getElementById('settingQrisInput').value);
+        const isOpen = document.getElementById('statusOpenRadio').checked;
+
+        state.settings.waNumber = normalizedWa;
+        state.settings.qrisUrl = qrisUrl;
+        state.settings.storeOpen = isOpen;
+
+        document.getElementById('settingWaInput').value = normalizedWa;
+        document.getElementById('settingQrisInput').value = qrisUrl;
+
+        persistState();
+        renderStoreStatusUI();
+        showToast('Pengaturan toko berhasil diperbarui.', 'success');
+      });
+
+      document.getElementById('changePinForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const oldPin = document.getElementById('oldPinInput').value.trim();
+        const newPin = sanitizeText(document.getElementById('newPinInput').value, 16);
+        const confirmPin = sanitizeText(document.getElementById('confirmNewPinInput').value, 16);
+
+        if (oldPin !== state.settings.adminPin) {
+          showToast('PIN saat ini tidak sesuai.', 'error');
+          return;
+        }
+        if (newPin.length < 4) {
+          showToast('PIN baru minimal terdiri dari 4 karakter/angka.', 'error');
+          return;
+        }
+        if (newPin !== confirmPin) {
+          showToast('Konfirmasi PIN baru tidak cocok.', 'error');
+          return;
+        }
+
+        state.settings.adminPin = newPin;
+        persistState();
+
+        document.getElementById('oldPinInput').value = '';
+        document.getElementById('newPinInput').value = '';
+        document.getElementById('confirmNewPinInput').value = '';
+        showToast('PIN Admin berhasil diperbarui.', 'success');
+      });
+
+      /* ----- TAB 3: DATA & BACKUP (Export, Import, Reset) ----- */
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const exportPayload = {
+          version: SCHEMA_VERSION,
+          exportedAt: new Date().toISOString(),
+          settings: state.settings,
+          products: state.products
+        };
+        const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const dateStamp = new Date().toISOString().slice(0, 10);
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `rapuneo-backup-${dateStamp}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        showToast('File backup JSON berhasil diunduh.', 'success');
+      });
+
+      document.getElementById('importJsonFile').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.products)) {
+              showToast('Format file JSON tidak valid (daftar produk tidak ditemukan).', 'error');
+              return;
+            }
+            const normalized = normalizeStateObject(parsed);
+
+            askConfirmation({
+              title: 'Import Data Backup?',
+              message: `Ditemukan ${normalized.products.length} produk di file "${file.name}". Data katalog & pengaturan saat ini akan digantikan oleh data dari file backup.`,
+              confirmLabel: 'Ya, Import Sekarang',
+              danger: false,
+              onConfirm: () => {
+                state = normalized;
+                persistState();
+                renderStoreStatusUI();
+                populateAdminSettingsFields();
+                renderAdminDashboard();
+                renderCatalog();
+                showToast(`Berhasil mengimpor ${state.products.length} produk dari backup.`, 'success');
+              }
+            });
+          } catch (_err) {
+            showToast('Gagal membaca file JSON. Pastikan file backup tidak rusak.', 'error');
+          } finally {
+            e.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('resetDefaultDataBtn').addEventListener('click', () => {
+        askConfirmation({
+          title: 'Reset ke Data Default?',
+          message: 'Seluruh perubahan produk, riwayat harga, nomor WA, dan PIN Admin akan dikembalikan ke pengaturan awal RAPUNEO (PIN: 1234).',
+          confirmLabel: 'Ya, Reset Data',
+          danger: true,
+          onConfirm: () => {
+            state = createDefaultState();
+            activeCategory = 'ALL';
+            searchQuery = '';
+            document.getElementById('searchInput').value = '';
+            persistState();
+            resetAdminProductForm();
+            populateAdminSettingsFields();
+            renderStoreStatusUI();
+            renderAdminDashboard();
+            renderCatalog();
+            showToast('Data toko berhasil direset ke bawaan awal.', 'info');
+          }
+        });
+      });
+
+      /* ---------------------------------------------------------------------
+       * 11. GLOBAL CATALOG EVENT LISTENERS & INITIALIZATION
+       * ------------------------------------------------------------------- */
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        renderCatalog();
+      });
+
+      document.getElementById('clearSearchBtn').addEventListener('click', () => {
+        searchQuery = '';
+        const input = document.getElementById('searchInput');
+        input.value = '';
+        renderCatalog();
+        input.focus();
+      });
+
+      document.getElementById('sortSelect').addEventListener('change', (e) => {
+        activeSort = e.target.value;
+        renderCatalog();
+      });
+
+      document.getElementById('categoryPills').addEventListener('click', (e) => {
+        const pill = e.target.closest('[data-category-pill]');
+        if (!pill) return;
+        activeCategory = pill.getAttribute('data-category-pill') || 'ALL';
+        renderCatalog();
+      });
+
+      const resetAllCatalogFilters = () => {
+        activeCategory = 'ALL';
+        searchQuery = '';
+        document.getElementById('searchInput').value = '';
+        renderCatalog();
+      };
+
+      document.getElementById('resetFilterBtn').addEventListener('click', resetAllCatalogFilters);
+      document.getElementById('emptyResetBtn').addEventListener('click', resetAllCatalogFilters);
+
+      document.getElementById('productGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-open-product]');
+        if (!btn) return;
+        openProductModal(btn.getAttribute('data-open-product'));
+      });
+
+      // Boot Render
+      renderStoreStatusUI();
+      renderCatalog();
+    })();
   </script>
 </body>
 </html>
