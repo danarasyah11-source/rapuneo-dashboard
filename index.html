@@ -245,6 +245,17 @@
           <span id="navStatusText">Online &bull; Buka</span>
         </div>
 
+        <!-- My Orders / Tracker Trigger -->
+        <button id="openMyOrdersBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-indigo-600/15 hover:bg-indigo-600/25 text-indigo-200 hover:text-white text-xs font-semibold border border-indigo-500/30 whitespace-nowrap shrink-0 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          aria-label="Lacak Pesanan Saya">
+          <svg class="w-3.5 h-3.5 text-indigo-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+          <span class="hidden sm:inline">Pesanan</span>
+          <span id="myOrdersBadge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500 text-slate-950 leading-none tabular-nums">0</span>
+        </button>
+
         <!-- Subtle Admin Trigger -->
         <button id="openAdminBtn" type="button"
           class="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl bg-slate-900/80 hover:bg-slate-800/90 text-slate-300 hover:text-white text-xs font-semibold border border-slate-800 hover:border-slate-700 whitespace-nowrap shrink-0 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
@@ -415,6 +426,30 @@
         </button>
       </div>
     </section>
+
+    <!-- ================= ULASAN & RATING PEMBELI (PUBLIC VERIFIED) ================= -->
+    <section id="reviewsSection" class="mt-10 scroll-mt-20">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-4">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/25 mb-2">
+            <span>&#9733;</span>
+            <span>Ulasan Terverifikasi</span>
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">Rating &amp; Feedback Pembeli</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Ulasan asli dari pembeli setelah pesanan dikonfirmasi selesai.</p>
+        </div>
+        <div id="reviewsSummaryBadge" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs font-bold text-slate-200 shrink-0 self-start sm:self-auto">
+          <span class="text-amber-400 text-sm">&#9733;</span>
+          <span id="reviewsAvgScore" class="tabular-nums text-white">-</span>
+          <span id="reviewsCountText" class="text-slate-400 font-medium">(0 ulasan)</span>
+        </div>
+      </div>
+
+      <div id="publicReviewsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="publicReviewsEmpty" class="glass-card rounded-2xl p-6 text-center text-xs text-slate-400">
+        Belum ada ulasan pembeli. Jadilah pembeli pertama yang memberi bintang setelah pesanan selesai!
+      </div>
+    </section>
   </main>
 
   <!-- ================= FOOTER ================= -->
@@ -454,16 +489,21 @@
         </button>
       </div>
 
-      <!-- Step Progress Bar -->
-      <div class="px-5 py-2.5 bg-slate-900/70 border-b border-slate-800/70 flex items-center gap-2 text-xs font-semibold shrink-0" aria-label="Tahap Pemesanan">
-        <div id="stepIndicator1" class="flex items-center gap-1.5 text-indigo-300">
-          <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center font-bold">1</span>
-          <span>Detail &amp; Akun</span>
+      <!-- Step Progress Bar (3 Steps) -->
+      <div class="px-5 py-2.5 bg-slate-900/70 border-b border-slate-800/70 flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold shrink-0" aria-label="Tahap Pemesanan">
+        <div id="stepIndicator1" class="flex items-center gap-1.5 text-indigo-300 shrink-0">
+          <span id="stepBadge1" class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] flex items-center justify-center font-bold">1</span>
+          <span>Akun</span>
         </div>
-        <div class="flex-1 h-px bg-slate-800 mx-1"></div>
-        <div id="stepIndicator2" class="flex items-center gap-1.5 text-slate-500">
-          <span id="stepBadge2" class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 text-[11px] flex items-center justify-center font-bold">2</span>
-          <span>Pembayaran QRIS</span>
+        <div class="flex-1 h-px bg-slate-800 mx-0.5"></div>
+        <div id="stepIndicator2" class="flex items-center gap-1.5 text-slate-500 shrink-0">
+          <span id="stepBadge2" class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 text-[10px] flex items-center justify-center font-bold">2</span>
+          <span>Metode Bayar</span>
+        </div>
+        <div class="flex-1 h-px bg-slate-800 mx-0.5"></div>
+        <div id="stepIndicator3" class="flex items-center gap-1.5 text-slate-500 shrink-0">
+          <span id="stepBadge3" class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 text-[10px] flex items-center justify-center font-bold">3</span>
+          <span>Status &amp; Rating</span>
         </div>
       </div>
 
@@ -565,18 +605,101 @@
           </form>
         </div>
 
-        <!-- STEP 2: PANEL PEMBAYARAN QRIS DANA BISNIS + WHATSAPP -->
+        <!-- STEP 2: PILIH METODE PEMBAYARAN & BUAT PESANAN -->
         <div id="checkoutStep2" class="hidden space-y-4">
-          <!-- Back to Step 1 & Order ID -->
           <div class="flex items-center justify-between gap-2">
             <button id="backToStep1Btn" type="button"
               class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 transition">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m15 18-6-6 6-6"/>
               </svg>
-              <span>Ubah Pesanan</span>
+              <span>Ubah Akun / Jumlah</span>
             </button>
-            <span id="orderIdBadge" class="text-xs font-mono font-bold text-indigo-300 bg-indigo-500/10 border border-indigo-500/25 px-2.5 py-1 rounded-lg"></span>
+          </div>
+
+          <!-- Summary Card -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 text-xs space-y-1.5">
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-400">Item &amp; Jumlah</span>
+              <span id="step2SummaryItem" class="font-bold text-white text-right"></span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-400">Username Roblox</span>
+              <span id="step2SummaryUser" class="font-bold text-indigo-300 text-right"></span>
+            </div>
+            <div class="flex justify-between gap-2 pt-1.5 border-t border-slate-800">
+              <span class="text-slate-400">Total Bayar</span>
+              <span id="step2SummaryTotal" class="font-extrabold text-emerald-400 text-sm tabular-nums"></span>
+            </div>
+          </div>
+
+          <!-- Payment Method Picker -->
+          <fieldset class="space-y-2.5">
+            <legend class="block text-xs font-bold text-slate-200 mb-2">Pilih Metode Pembayaran</legend>
+            <div class="grid grid-cols-1 gap-2">
+              <label class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-900/85 border border-slate-800 cursor-pointer hover:border-indigo-500/50 has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-500/10 transition">
+                <div class="flex items-center gap-3">
+                  <input type="radio" name="payment_method" value="QRIS DANA Bisnis" checked class="accent-emerald-500 w-4 h-4" />
+                  <div>
+                    <span class="block text-xs sm:text-sm font-bold text-white">QRIS DANA Bisnis</span>
+                    <span class="block text-[11px] text-slate-400">Scan dari semua e-wallet &amp; m-banking (Otomatis direkomendasikan)</span>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">Cepat</span>
+              </label>
+
+              <div class="grid grid-cols-2 gap-2">
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-900/85 border border-slate-800 cursor-pointer hover:border-indigo-500/50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
+                  <input type="radio" name="payment_method" value="DANA" class="accent-indigo-500 w-4 h-4" />
+                  <span class="text-xs font-bold text-white">DANA</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-900/85 border border-slate-800 cursor-pointer hover:border-indigo-500/50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
+                  <input type="radio" name="payment_method" value="GoPay" class="accent-indigo-500 w-4 h-4" />
+                  <span class="text-xs font-bold text-white">GoPay</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-900/85 border border-slate-800 cursor-pointer hover:border-indigo-500/50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
+                  <input type="radio" name="payment_method" value="OVO" class="accent-indigo-500 w-4 h-4" />
+                  <span class="text-xs font-bold text-white">OVO</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-900/85 border border-slate-800 cursor-pointer hover:border-indigo-500/50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10 transition">
+                  <input type="radio" name="payment_method" value="M-Banking / Transfer" class="accent-indigo-500 w-4 h-4" />
+                  <span class="text-xs font-bold text-white">M-Banking</span>
+                </label>
+              </div>
+            </div>
+          </fieldset>
+
+          <p class="text-[11px] text-slate-400 bg-slate-900/60 border border-slate-800 rounded-xl p-3 leading-relaxed">
+            Saat menekan <strong class="text-slate-200">Buat Pesanan</strong>, status awal menjadi <strong class="text-amber-300">Pending Bayar</strong>. Jika belum login, kamu akan diminta 1-tap login Google agar status pesanan tersinkron aman &amp; transparan milikmu.
+          </p>
+
+          <button id="createOrderBtn" type="button"
+            class="w-full min-h-[50px] py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 disabled:bg-slate-800 disabled:text-slate-500 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition">
+            <span id="createOrderBtnLabel">Buat Pesanan Sekarang</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- STEP 3: PEMBAYARAN QRIS, TRACKER STATUS TRANSPARAN & FEEDBACK BINTANG -->
+        <div id="checkoutStep3" class="hidden space-y-4">
+          <!-- Header: Order ID + Copy ID + Live Status Pill -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="orderIdBadge" class="text-xs font-mono font-bold text-indigo-300 bg-indigo-500/10 border border-indigo-500/25 px-2.5 py-1 rounded-lg"></span>
+              <button id="copyOrderIdBtn" type="button"
+                class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300 border border-slate-700 transition">
+                Salin ID
+              </button>
+            </div>
+            <span id="liveOrderStatusPill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"></span>
+          </div>
+
+          <!-- 4-Stage Transparent Status Tracker -->
+          <div class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Progres Pesanan (Real-Time)</p>
+            <div id="orderProgressStepper" class="grid grid-cols-4 gap-1.5 text-center"></div>
           </div>
 
           <!-- Compact Order Summary -->
@@ -589,91 +712,115 @@
               <span class="text-slate-400">Username Roblox</span>
               <span id="summaryUsername" class="font-bold text-indigo-300 text-right"></span>
             </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-400">Metode Bayar</span>
+              <span id="summaryPayMethod" class="font-semibold text-slate-200 text-right"></span>
+            </div>
           </div>
 
-          <!-- QRIS Display Box -->
-          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col items-center text-center">
-            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-[11px] font-bold text-indigo-300 mb-3">
-              <span>QRIS DANA Bisnis &bull; Semua E-Wallet &amp; M-Banking</span>
-            </div>
-
-            <!-- Subtle Dark Loading Skeleton while probing QRIS image -->
-            <div id="qrisLoadingBox" class="hidden w-full max-w-[230px] aspect-square rounded-2xl border border-slate-800 bg-slate-950/70 flex flex-col items-center justify-center gap-2 text-slate-400">
-              <div class="w-7 h-7 rounded-full border-2 border-indigo-500/30 border-t-indigo-400 animate-spin"></div>
-              <span class="text-[11px] font-medium">Memuat QRIS...</span>
-            </div>
-
-            <!-- QR Image Wrapper (White padded frame shown ONLY after image loads cleanly) -->
-            <div id="qrisImageWrapper" class="hidden bg-white rounded-2xl p-3 shadow-inner max-w-[230px] w-full aspect-square flex items-center justify-center overflow-hidden">
-              <img id="qrisImage" alt="Kode QRIS Pembayaran RAPUNEO" class="w-full h-full object-contain rounded-lg" />
-            </div>
-
-            <!-- Professional Fallback Placeholder if qris.png is not uploaded yet -->
-            <div id="qrisFallbackBox" class="hidden w-full max-w-[280px] rounded-2xl border border-dashed border-indigo-500/40 bg-slate-950/90 p-5 text-center">
-              <div class="w-14 h-14 mx-auto mb-2.5 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-300">
-                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/>
-                  <path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>
-                </svg>
+          <!-- Payment Section (Shown while status is pending_payment) -->
+          <div id="step3PaymentBlock" class="space-y-3.5">
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col items-center text-center">
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-[11px] font-bold text-indigo-300 mb-3">
+                <span id="step3PayMethodBadge">QRIS DANA Bisnis &bull; Semua E-Wallet &amp; M-Banking</span>
               </div>
-              <p class="text-xs font-bold text-white">QRIS DANA Bisnis RAPUNEO</p>
-              <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                Gambar QRIS belum tersedia di server. Silakan salin nominal lalu klik tombol WhatsApp di bawah untuk menerima kode QRIS resmi dari Admin.
-              </p>
+
+              <div id="qrisLoadingBox" class="hidden w-full max-w-[220px] aspect-square rounded-2xl border border-slate-800 bg-slate-950/70 flex flex-col items-center justify-center gap-2 text-slate-400">
+                <div class="w-7 h-7 rounded-full border-2 border-indigo-500/30 border-t-indigo-400 animate-spin"></div>
+                <span class="text-[11px] font-medium">Memuat QRIS...</span>
+              </div>
+
+              <div id="qrisImageWrapper" class="hidden bg-white rounded-2xl p-3 shadow-inner max-w-[220px] w-full aspect-square flex items-center justify-center overflow-hidden">
+                <img id="qrisImage" alt="Kode QRIS Pembayaran RAPUNEO" class="w-full h-full object-contain rounded-lg" />
+              </div>
+
+              <div id="qrisFallbackBox" class="hidden w-full max-w-[280px] rounded-2xl border border-dashed border-indigo-500/40 bg-slate-950/90 p-5 text-center">
+                <p class="text-xs font-bold text-white">QRIS DANA Bisnis RAPUNEO</p>
+                <p class="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                  Gambar QRIS belum tersedia. Salin nominal lalu hubungi Admin via WhatsApp di bawah.
+                </p>
+              </div>
+
+              <button id="zoomQrBtn" type="button"
+                class="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">
+                <span>Perbesar QR</span>
+              </button>
             </div>
 
-            <!-- Zoom QR Button -->
-            <button id="zoomQrBtn" type="button"
-              class="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">
-              <svg class="w-3.5 h-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/>
+            <!-- Total Nominal + Copy -->
+            <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[11px] text-emerald-300/80 font-semibold uppercase tracking-wider">Total Nominal Bayar</p>
+                <p id="qrisTotalNominal" class="text-xl sm:text-2xl font-extrabold text-emerald-400 tabular-nums mt-0.5">Rp 0</p>
+              </div>
+              <button id="copyNominalBtn" type="button"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold text-xs border border-emerald-500/35 transition shrink-0">
+                <span>Salin Nominal</span>
+              </button>
+            </div>
+
+            <!-- Mark Paid Button -->
+            <button id="markOrderPaidBtn" type="button"
+              class="w-full min-h-[48px] py-3 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-extrabold text-sm shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5"/>
               </svg>
-              <span>Perbesar QR</span>
+              <span>Saya Sudah Bayar &bull; Konfirmasi</span>
             </button>
           </div>
 
-          <!-- Total Nominal + Copy Nominal -->
-          <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-2xl p-3.5 flex items-center justify-between gap-3">
-            <div>
-              <p class="text-[11px] text-emerald-300/80 font-semibold uppercase tracking-wider">Total Nominal Bayar</p>
-              <p id="qrisTotalNominal" class="text-xl sm:text-2xl font-extrabold text-emerald-400 tabular-nums mt-0.5">Rp 0</p>
-            </div>
-            <button id="copyNominalBtn" type="button"
-              class="inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-bold text-xs border border-emerald-500/35 transition shrink-0">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
-              </svg>
-              <span>Salin Nominal</span>
-            </button>
+          <!-- Status Notice after paid_pending_admin / processing -->
+          <div id="step3PaidBanner" class="hidden rounded-2xl border border-indigo-500/35 bg-indigo-500/10 p-4 text-xs text-indigo-100 leading-relaxed space-y-1">
+            <p class="font-extrabold text-indigo-200" id="step3PaidTitle">Pembayaran Dikonfirmasi! Menunggu Admin</p>
+            <p id="step3PaidSubtitle" class="text-slate-300">Kirim bukti pembayaran ke WhatsApp Admin agar item segera dikirim ke akun Roblox kamu. Status akan berubah otomatis saat Admin memproses &amp; menyelesaikan pesanan.</p>
           </div>
 
-          <!-- 3-Step Brief Payment Instructions -->
-          <div class="bg-slate-900/60 border border-slate-800/90 rounded-2xl p-3.5">
-            <p class="text-xs font-bold text-slate-200 mb-2">Cara Pembayaran (3 Langkah Mudah):</p>
-            <ol class="space-y-1.5 text-xs text-slate-300">
-              <li class="flex items-start gap-2">
-                <span class="w-4 h-4 rounded-full bg-indigo-500/20 text-indigo-300 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">1</span>
-                <span><strong>Scan QRIS</strong> di atas memakai DANA, OVO, GoPay, ShopeePay, atau M-Banking.</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="w-4 h-4 rounded-full bg-indigo-500/20 text-indigo-300 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">2</span>
-                <span><strong>Bayar sesuai Total Nominal</strong> tepat hingga digit terakhir, lalu screenshot bukti bayar.</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="w-4 h-4 rounded-full bg-indigo-500/20 text-indigo-300 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">3</span>
-                <span>Klik tombol di bawah untuk <strong>kirim bukti pembayaran ke WhatsApp Admin</strong>.</span>
-              </li>
-            </ol>
-          </div>
-
-          <!-- Primary WhatsApp Confirmation CTA -->
+          <!-- WhatsApp Contact Admin CTA (Available across pending / paid / processing) -->
           <button id="confirmWaPaymentBtn" type="button"
-            class="w-full min-h-[50px] py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+            class="w-full min-h-[48px] py-3 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
             </svg>
-            <span>Sudah Bayar &bull; Kirim Bukti ke WA</span>
+            <span>Hubungi Admin &amp; Kirim Bukti ke WA</span>
           </button>
+
+          <!-- STAR RATING & FEEDBACK FORM (Shown when status == 'completed') -->
+          <div id="step3FeedbackSection" class="hidden rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 space-y-3">
+            <div>
+              <p class="text-sm font-extrabold text-amber-200">&#9733; Pesanan Selesai! Beri Rating &amp; Ulasan</p>
+              <p class="text-[11px] text-slate-300 mt-0.5">Ulasanmu membantu pembeli lain percaya dengan RAPUNEO.</p>
+            </div>
+
+            <!-- Interactive Star Selector -->
+            <div id="starRatingContainer" class="flex items-center gap-1.5" role="radiogroup" aria-label="Pilih Rating Bintang 1 sampai 5">
+              <button type="button" data-star="1" class="star-btn text-2xl sm:text-3xl leading-none text-slate-600 hover:scale-110 transition" aria-label="1 bintang">&#9733;</button>
+              <button type="button" data-star="2" class="star-btn text-2xl sm:text-3xl leading-none text-slate-600 hover:scale-110 transition" aria-label="2 bintang">&#9733;</button>
+              <button type="button" data-star="3" class="star-btn text-2xl sm:text-3xl leading-none text-slate-600 hover:scale-110 transition" aria-label="3 bintang">&#9733;</button>
+              <button type="button" data-star="4" class="star-btn text-2xl sm:text-3xl leading-none text-slate-600 hover:scale-110 transition" aria-label="4 bintang">&#9733;</button>
+              <button type="button" data-star="5" class="star-btn text-2xl sm:text-3xl leading-none text-amber-400 hover:scale-110 transition" aria-label="5 bintang">&#9733;</button>
+              <span id="selectedStarLabel" class="ml-2 text-xs font-bold text-amber-300">5 / 5</span>
+            </div>
+
+            <form id="orderFeedbackForm" class="space-y-2.5">
+              <label for="orderFeedbackInput" class="sr-only">Komentar ulasan pesanan</label>
+              <textarea id="orderFeedbackInput" rows="2" maxlength="300" required
+                placeholder="Tulis pengalaman belimu (mis: Proses super cepat, admin ramah, item langsung masuk!)"
+                class="w-full bg-slate-950/90 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none"></textarea>
+              <button id="submitFeedbackBtn" type="submit"
+                class="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm transition">
+                Kirim Rating &amp; Feedback
+              </button>
+            </form>
+          </div>
+
+          <!-- Already Rated Summary -->
+          <div id="step3RatedSummary" class="hidden rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-emerald-300">Terima kasih atas ulasanmu!</span>
+              <span id="ratedStarsDisplay" class="text-amber-400 text-sm font-bold tracking-wide"></span>
+            </div>
+            <p id="ratedFeedbackText" class="text-xs text-slate-200 italic"></p>
+          </div>
         </div>
 
       </div>
@@ -815,6 +962,11 @@
         <button type="button" role="tab" id="tabBtnBackup" data-admin-tab="backup" aria-selected="false" aria-controls="tabPanelBackup"
           class="admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold border-b-2 transition whitespace-nowrap">
           3. Data &amp; Backup
+        </button>
+        <button type="button" role="tab" id="tabBtnOrders" data-admin-tab="orders" aria-selected="false" aria-controls="tabPanelOrders"
+          class="admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold border-b-2 transition whitespace-nowrap inline-flex items-center gap-1.5">
+          <span>4. Pesanan</span>
+          <span id="adminOrdersCountBadge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-slate-950 leading-none tabular-nums">0</span>
         </button>
       </div>
 
@@ -1082,6 +1234,22 @@
           </div>
         </div>
 
+        <!-- ================= TAB 4: PESANAN MASUK (REAL-TIME) ================= -->
+        <div id="tabPanelOrders" role="tabpanel" aria-labelledby="tabBtnOrders" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center gap-1.5" id="adminOrdersFilterBar">
+            <button type="button" data-order-filter="ALL" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold border bg-indigo-600 text-white border-indigo-400/60 transition">Semua</button>
+            <button type="button" data-order-filter="pending_payment" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold border bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800 transition">Pending Bayar</button>
+            <button type="button" data-order-filter="paid_pending_admin" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold border bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800 transition">Sudah Dibayar</button>
+            <button type="button" data-order-filter="processing" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold border bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800 transition">Diproses</button>
+            <button type="button" data-order-filter="completed" class="order-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold border bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800 transition">Selesai</button>
+          </div>
+
+          <div id="adminOrdersList" class="space-y-3"></div>
+          <div id="adminOrdersEmpty" class="hidden text-center py-8 text-xs text-slate-400 bg-slate-900/50 border border-slate-800 rounded-2xl">
+            Belum ada pesanan untuk filter status ini.
+          </div>
+        </div>
+
       </div>
     </div>
   </dialog>
@@ -1117,6 +1285,53 @@
   </dialog>
 
   <!-- ======================================================================= -->
+  <!-- MODAL 6: PESANAN SAYA & LACAK STATUS REAL-TIME                          -->
+  <!-- ======================================================================= -->
+  <dialog id="myOrdersModal" closedby="any" aria-labelledby="myOrdersModalTitle" style="--dialog-max-w: 36rem;">
+    <div class="glass-modal rounded-3xl overflow-hidden flex flex-col max-h-[90dvh]">
+      <div class="px-5 py-4 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <h1 id="myOrdersModalTitle" class="text-base sm:text-lg font-extrabold text-white">Pesanan Saya</h1>
+          <p class="text-[11px] text-slate-400">Pantau status pesanan secara transparan &amp; beri rating bintang</p>
+        </div>
+        <button type="button" data-close-dialog="myOrdersModal"
+          class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition"
+          aria-label="Tutup daftar pesanan">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto custom-scroll space-y-4">
+        <!-- Signed-out prompt -->
+        <div id="myOrdersAuthPrompt" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 text-center space-y-3">
+          <p class="text-sm font-bold text-white">Login untuk Melihat Pesanan Kamu</p>
+          <p class="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
+            Gunakan akun Google yang sama saat checkout untuk memantau status pembayaran, proses item, dan memberi rating bintang.
+          </p>
+          <button id="myOrdersSignInBtn" type="button"
+            class="inline-flex items-center justify-center gap-2.5 px-5 py-2.5 min-h-[44px] rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs sm:text-sm shadow transition">
+            <span>Masuk dengan Google</span>
+          </button>
+        </div>
+
+        <!-- Signed-in list -->
+        <div id="myOrdersContent" class="hidden space-y-3">
+          <div class="flex items-center justify-between gap-2 text-xs text-slate-400">
+            <span id="myOrdersUserLabel" class="truncate"></span>
+            <button id="myOrdersSignOutBtn" type="button" class="text-rose-300 hover:text-rose-200 font-semibold shrink-0">Keluar</button>
+          </div>
+          <div id="myOrdersList" class="space-y-2.5"></div>
+          <div id="myOrdersEmpty" class="hidden text-center py-8 text-xs text-slate-400 bg-slate-900/50 border border-slate-800 rounded-2xl">
+            Kamu belum memiliki pesanan. Pilih item di katalog untuk mulai order!
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ======================================================================= -->
   <!-- APPLICATION JAVASCRIPT                                                  -->
   <!-- ======================================================================= -->
   <script type="module">
@@ -1134,10 +1349,13 @@
       collection,
       onSnapshot,
       setDoc,
+      updateDoc,
       deleteDoc,
       writeBatch,
       getDoc,
-      getDocs
+      getDocs,
+      query,
+      where
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
     (() => {
@@ -2169,24 +2387,35 @@
       function setModalStep(step) {
         const step1 = document.getElementById('checkoutStep1');
         const step2 = document.getElementById('checkoutStep2');
+        const step3 = document.getElementById('checkoutStep3');
         const ind1 = document.getElementById('stepIndicator1');
         const ind2 = document.getElementById('stepIndicator2');
-        const badge2 = document.getElementById('stepBadge2');
+        const ind3 = document.getElementById('stepIndicator3');
+        const b1 = document.getElementById('stepBadge1');
+        const b2 = document.getElementById('stepBadge2');
+        const b3 = document.getElementById('stepBadge3');
         const body = document.getElementById('buyModalBody');
 
-        if (step === 1) {
-          step1.classList.remove('hidden');
-          step2.classList.add('hidden');
-          ind1.className = 'flex items-center gap-1.5 text-indigo-300';
-          ind2.className = 'flex items-center gap-1.5 text-slate-500';
-          badge2.className = 'w-5 h-5 rounded-full bg-slate-800 text-slate-400 text-[11px] flex items-center justify-center font-bold';
-        } else {
-          step1.classList.add('hidden');
-          step2.classList.remove('hidden');
-          ind1.className = 'flex items-center gap-1.5 text-emerald-400';
-          ind2.className = 'flex items-center gap-1.5 text-indigo-300';
-          badge2.className = 'w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] flex items-center justify-center font-bold';
-        }
+        step1.classList.toggle('hidden', step !== 1);
+        step2.classList.toggle('hidden', step !== 2);
+        step3.classList.toggle('hidden', step !== 3);
+
+        const setInd = (ind, badge, state) => {
+          if (state === 'done') {
+            ind.className = 'flex items-center gap-1.5 text-emerald-400 shrink-0';
+            badge.className = 'w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center font-bold';
+          } else if (state === 'active') {
+            ind.className = 'flex items-center gap-1.5 text-indigo-300 shrink-0';
+            badge.className = 'w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] flex items-center justify-center font-bold';
+          } else {
+            ind.className = 'flex items-center gap-1.5 text-slate-500 shrink-0';
+            badge.className = 'w-5 h-5 rounded-full bg-slate-800 text-slate-400 text-[10px] flex items-center justify-center font-bold';
+          }
+        };
+
+        setInd(ind1, b1, step === 1 ? 'active' : 'done');
+        setInd(ind2, b2, step === 2 ? 'active' : step > 2 ? 'done' : 'todo');
+        setInd(ind3, b3, step === 3 ? 'active' : 'todo');
         body.scrollTop = 0;
       }
 
@@ -2498,7 +2727,194 @@
         syncQuantityAndTotal({ commitInput: true });
       });
 
-      // Checkout Form Submit -> Transition to Step 2 QRIS Payment
+      // Order Status Metadata Helper
+      const ORDER_STATUS_META = {
+        pending_payment: {
+          step: 1,
+          label: 'Pending Bayar',
+          pillClass: 'bg-amber-500/15 text-amber-300 border border-amber-500/35'
+        },
+        paid_pending_admin: {
+          step: 2,
+          label: 'Sudah Dibayar',
+          pillClass: 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/35'
+        },
+        processing: {
+          step: 3,
+          label: 'Diproses Admin',
+          pillClass: 'bg-sky-500/15 text-sky-300 border border-sky-500/35'
+        },
+        completed: {
+          step: 4,
+          label: 'Selesai',
+          pillClass: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/35'
+        }
+      };
+
+      function getOrderStatusMeta(status) {
+        return ORDER_STATUS_META[status] || ORDER_STATUS_META.pending_payment;
+      }
+
+      function maskRobloxName(username) {
+        const clean = String(username || 'Player').trim();
+        if (clean.length <= 4) return clean.slice(0, 1) + '***';
+        return clean.slice(0, 3) + '***' + clean.slice(-2);
+      }
+
+      let activeOrderUnsub = null;
+      let selectedRating = 5;
+
+      function updateStarButtonsUI(val) {
+        selectedRating = Math.max(1, Math.min(5, Number(val) || 5));
+        document.querySelectorAll('#starRatingContainer .star-btn').forEach((btn) => {
+          const s = Number(btn.getAttribute('data-star'));
+          btn.classList.toggle('text-amber-400', s <= selectedRating);
+          btn.classList.toggle('text-slate-600', s > selectedRating);
+        });
+        document.getElementById('selectedStarLabel').textContent = `${selectedRating} / 5`;
+      }
+
+      document.getElementById('starRatingContainer').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-star]');
+        if (!btn) return;
+        updateStarButtonsUI(btn.getAttribute('data-star'));
+      });
+
+      function renderOrderStep3UI(order) {
+        if (!order) return;
+        const meta = getOrderStatusMeta(order.status);
+
+        document.getElementById('orderIdBadge').textContent = '#' + order.orderId;
+        const pill = document.getElementById('liveOrderStatusPill');
+        pill.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${meta.pillClass}`;
+        pill.textContent = meta.label;
+
+        // 4-Stage Progress Stepper
+        const stages = [
+          { n: 1, title: 'Pending\nBayar' },
+          { n: 2, title: 'Sudah\nDibayar' },
+          { n: 3, title: 'Diproses\nAdmin' },
+          { n: 4, title: 'Selesai\n& Rating' }
+        ];
+        document.getElementById('orderProgressStepper').innerHTML = stages.map((st) => {
+          const reached = meta.step >= st.n;
+          const active = meta.step === st.n;
+          const dotClass = reached
+            ? (active ? 'bg-indigo-500 text-white ring-2 ring-indigo-400/50' : 'bg-emerald-500 text-slate-950')
+            : 'bg-slate-800 text-slate-500';
+          const textClass = reached ? 'text-slate-200 font-bold' : 'text-slate-500';
+          return `
+            <div class="flex flex-col items-center gap-1">
+              <div class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-extrabold ${dotClass}">
+                ${meta.step > st.n ? '&#10003;' : st.n}
+              </div>
+              <span class="text-[10px] leading-tight whitespace-pre-line ${textClass}">${st.title}</span>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('summaryItemQty').textContent = `${order.productName} (${order.qty}x)`;
+        document.getElementById('summaryUsername').textContent = '@' + (order.robloxUsername || order.username || '');
+        document.getElementById('summaryPayMethod').textContent = order.paymentMethod || 'QRIS DANA Bisnis';
+        document.getElementById('step3PayMethodBadge').textContent = `${order.paymentMethod || 'QRIS DANA Bisnis'} \u2022 Bayar Sesuai Nominal`;
+        document.getElementById('qrisTotalNominal').textContent = formatIDR(order.total);
+
+        const payBlock = document.getElementById('step3PaymentBlock');
+        const paidBanner = document.getElementById('step3PaidBanner');
+        const paidTitle = document.getElementById('step3PaidTitle');
+        const paidSub = document.getElementById('step3PaidSubtitle');
+        const waBtn = document.getElementById('confirmWaPaymentBtn');
+        const fbSec = document.getElementById('step3FeedbackSection');
+        const ratedSum = document.getElementById('step3RatedSummary');
+
+        if (order.status === 'pending_payment') {
+          payBlock.classList.remove('hidden');
+          paidBanner.classList.add('hidden');
+          waBtn.classList.remove('hidden');
+          fbSec.classList.add('hidden');
+          ratedSum.classList.add('hidden');
+          loadQrisPreviewInCheckout();
+        } else if (order.status === 'paid_pending_admin') {
+          payBlock.classList.add('hidden');
+          paidBanner.classList.remove('hidden');
+          paidTitle.textContent = 'Pembayaran Sudah Dikonfirmasi \u2022 Menunggu Admin';
+          paidSub.textContent = 'Kirim bukti bayar ke WhatsApp Admin jika belum. Status akan berubah otomatis saat Admin mulai memproses item kamu.';
+          waBtn.classList.remove('hidden');
+          fbSec.classList.add('hidden');
+          ratedSum.classList.add('hidden');
+        } else if (order.status === 'processing') {
+          payBlock.classList.add('hidden');
+          paidBanner.classList.remove('hidden');
+          paidTitle.textContent = 'Pesanan Sedang Diproses Admin!';
+          paidSub.textContent = 'Admin sedang menyiapkan / mengirim item ke akun Roblox kamu. Pastikan kamu siap menerima trade/gift in-game.';
+          waBtn.classList.remove('hidden');
+          fbSec.classList.add('hidden');
+          ratedSum.classList.add('hidden');
+        } else if (order.status === 'completed') {
+          payBlock.classList.add('hidden');
+          paidBanner.classList.add('hidden');
+          waBtn.classList.add('hidden');
+          if (order.rating) {
+            fbSec.classList.add('hidden');
+            ratedSum.classList.remove('hidden');
+            document.getElementById('ratedStarsDisplay').textContent = '\u2605'.repeat(order.rating) + '\u2606'.repeat(5 - order.rating);
+            document.getElementById('ratedFeedbackText').textContent = `"${order.feedback || 'Terima kasih!'}"`;
+          } else {
+            fbSec.classList.remove('hidden');
+            ratedSum.classList.add('hidden');
+            updateStarButtonsUI(selectedRating);
+          }
+        }
+      }
+
+      function attachActiveOrderListener(orderId) {
+        if (activeOrderUnsub) {
+          activeOrderUnsub();
+          activeOrderUnsub = null;
+        }
+        activeOrderUnsub = onSnapshot(
+          doc(db, 'orders', orderId),
+          (snap) => {
+            if (!snap.exists()) return;
+            currentOrder = snap.data();
+            if (buyModal.open && !document.getElementById('checkoutStep3').classList.contains('hidden')) {
+              renderOrderStep3UI(currentOrder);
+            }
+          },
+          (err) => {
+            handleFirestoreError(err, 'get', `orders/${orderId}`);
+          }
+        );
+      }
+
+      function openOrderTrackerModal(orderObj) {
+        if (!orderObj) return;
+        currentOrder = orderObj;
+        document.getElementById('modalCategoryBadge').textContent = orderObj.category || 'Order';
+        document.getElementById('buyModalTitle').textContent = orderObj.productName || 'Detail Pesanan';
+        const statusMeta = getOrderStatusMeta(orderObj.status);
+        const modalStockBadge = document.getElementById('modalStockBadge');
+        modalStockBadge.textContent = statusMeta.label;
+        modalStockBadge.className = `inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${statusMeta.pillClass}`;
+
+        selectedRating = 5;
+        document.getElementById('orderFeedbackInput').value = '';
+        renderOrderStep3UI(orderObj);
+        setModalStep(3);
+        openDialog(buyModal);
+        attachActiveOrderListener(orderObj.orderId);
+      }
+
+      buyModal.addEventListener('close', () => {
+        if (activeOrderUnsub) {
+          activeOrderUnsub();
+          activeOrderUnsub = null;
+        }
+      });
+
+      // Step 1 Submit -> Go to Step 2 (Choose Payment Method)
+      let pendingDraftOrder = null;
+
       document.getElementById('checkoutForm').addEventListener('submit', (e) => {
         e.preventDefault();
         if (!selectedProduct) return;
@@ -2519,34 +2935,165 @@
           return;
         }
 
-        syncQuantityAndTotal();
+        syncQuantityAndTotal({ commitInput: true });
         const qty = Math.max(1, Math.min(selectedProduct.stock, parseInt(buyerQtyInput.value, 10) || 1));
         const total = selectedProduct.price * qty;
 
-        currentOrder = {
-          orderId: currentOrder ? currentOrder.orderId : generateOrderId(),
+        pendingDraftOrder = {
           productId: selectedProduct.id,
           productName: selectedProduct.name,
           category: selectedProduct.category,
           qty,
           unitPrice: selectedProduct.price,
           total,
-          username: validUsername,
-          createdAtText: formatOrderTimestamp()
+          robloxUsername: validUsername
         };
 
-        document.getElementById('orderIdBadge').textContent = '#' + currentOrder.orderId;
-        document.getElementById('summaryItemQty').textContent = `${currentOrder.productName} (${currentOrder.qty}x)`;
-        document.getElementById('summaryUsername').textContent = '@' + currentOrder.username;
-        document.getElementById('qrisTotalNominal').textContent = formatIDR(currentOrder.total);
+        document.getElementById('step2SummaryItem').textContent = `${pendingDraftOrder.productName} (${pendingDraftOrder.qty}x)`;
+        document.getElementById('step2SummaryUser').textContent = '@' + pendingDraftOrder.robloxUsername;
+        document.getElementById('step2SummaryTotal').textContent = formatIDR(pendingDraftOrder.total);
 
-        loadQrisPreviewInCheckout();
         setModalStep(2);
       });
 
       // Back to Step 1
       document.getElementById('backToStep1Btn').addEventListener('click', () => {
         setModalStep(1);
+      });
+
+      // Step 2: Create Order in Firestore (status: pending_payment) -> Go to Step 3
+      const createOrderBtn = document.getElementById('createOrderBtn');
+      const createOrderBtnLabel = document.getElementById('createOrderBtnLabel');
+
+      createOrderBtn.addEventListener('click', async () => {
+        if (!pendingDraftOrder) return;
+        const chosenMethodEl = document.querySelector('input[name="payment_method"]:checked');
+        const paymentMethod = sanitizeText(chosenMethodEl ? chosenMethodEl.value : 'QRIS DANA Bisnis', 40);
+
+        createOrderBtn.disabled = true;
+        createOrderBtnLabel.textContent = 'Menyiapkan Pesanan...';
+
+        try {
+          let user = auth.currentUser;
+          if (!user) {
+            if (window.location.hostname === '127.0.0.1') {
+              const nextUrl = new URL(window.location.href);
+              nextUrl.hostname = 'localhost';
+              window.location.replace(nextUrl.toString());
+              return;
+            }
+            const cred = await signInWithPopup(auth, googleProvider);
+            user = cred.user;
+          }
+
+          const orderId = generateOrderId();
+          const nowIso = new Date().toISOString();
+          const orderDoc = {
+            orderId,
+            buyerUid: user.uid,
+            productId: pendingDraftOrder.productId,
+            productName: pendingDraftOrder.productName,
+            category: pendingDraftOrder.category,
+            qty: pendingDraftOrder.qty,
+            unitPrice: pendingDraftOrder.unitPrice,
+            total: pendingDraftOrder.unitPrice * pendingDraftOrder.qty,
+            robloxUsername: pendingDraftOrder.robloxUsername,
+            paymentMethod,
+            status: 'pending_payment',
+            createdAt: nowIso,
+            updatedAt: nowIso
+          };
+
+          await setDoc(doc(db, 'orders', orderId), orderDoc);
+          currentOrder = orderDoc;
+          showToast(`Pesanan #${orderId} dibuat (Pending Bayar)!`, 'success');
+          renderOrderStep3UI(currentOrder);
+          setModalStep(3);
+          attachActiveOrderListener(orderId);
+        } catch (err) {
+          const code = err && err.code ? String(err.code) : '';
+          if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+            showToast('Login Google dibatalkan.', 'info');
+          } else if (code === 'auth/popup-blocked') {
+            showToast('Popup login diblokir browser. Izinkan popup lalu coba lagi.', 'error');
+          } else {
+            handleFirestoreError(err, 'create', 'orders');
+            showToast('Gagal membuat pesanan. Pastikan stok masih tersedia & coba lagi.', 'error');
+          }
+        } finally {
+          createOrderBtn.disabled = false;
+          createOrderBtnLabel.textContent = 'Buat Pesanan Sekarang';
+        }
+      });
+
+      // Step 3: Copy Order ID
+      document.getElementById('copyOrderIdBtn').addEventListener('click', async () => {
+        if (!currentOrder) return;
+        const ok = await copyTextToClipboard(currentOrder.orderId);
+        showToast(ok ? `Order ID #${currentOrder.orderId} disalin!` : `Order ID: ${currentOrder.orderId}`, 'info');
+      });
+
+      // Step 3: Mark Order Paid (pending_payment -> paid_pending_admin)
+      const markOrderPaidBtn = document.getElementById('markOrderPaidBtn');
+      markOrderPaidBtn.addEventListener('click', async () => {
+        if (!currentOrder || currentOrder.status !== 'pending_payment') return;
+        markOrderPaidBtn.disabled = true;
+        try {
+          await updateDoc(doc(db, 'orders', currentOrder.orderId), {
+            status: 'paid_pending_admin',
+            updatedAt: new Date().toISOString()
+          });
+          showToast('Pembayaran dikonfirmasi! Silakan hubungi Admin via WA.', 'success');
+        } catch (err) {
+          handleFirestoreError(err, 'update', `orders/${currentOrder.orderId}`);
+          showToast('Gagal memperbarui status pembayaran.', 'error');
+        } finally {
+          markOrderPaidBtn.disabled = false;
+        }
+      });
+
+      // Step 3: Submit One-Time Star Rating & Feedback
+      document.getElementById('orderFeedbackForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentOrder || currentOrder.status !== 'completed' || currentOrder.rating) return;
+        const feedback = sanitizeText(document.getElementById('orderFeedbackInput').value, 300);
+        if (!feedback) {
+          showToast('Tulis komentar singkat untuk feedbackmu.', 'error');
+          return;
+        }
+
+        const btn = document.getElementById('submitFeedbackBtn');
+        btn.disabled = true;
+        btn.textContent = 'Mengirim Rating...';
+
+        try {
+          const nowIso = new Date().toISOString();
+          await updateDoc(doc(db, 'orders', currentOrder.orderId), {
+            rating: selectedRating,
+            feedback,
+            ratedAt: nowIso,
+            updatedAt: nowIso
+          });
+
+          await setDoc(doc(db, 'reviews', currentOrder.orderId), {
+            orderId: currentOrder.orderId,
+            buyerUid: auth.currentUser.uid,
+            productName: currentOrder.productName,
+            category: currentOrder.category,
+            displayLabel: maskRobloxName(currentOrder.robloxUsername),
+            rating: selectedRating,
+            feedback,
+            createdAt: nowIso
+          });
+
+          showToast(`Terima kasih atas rating ${selectedRating} bintangnya!`, 'success');
+        } catch (err) {
+          handleFirestoreError(err, 'write', `orders+reviews/${currentOrder.orderId}`);
+          showToast('Gagal mengirim rating. Coba lagi.', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Kirim Rating & Feedback';
+        }
       });
 
       // Zoom QRIS Lightbox
@@ -2607,12 +3154,13 @@
         }
       });
 
-      // Confirm Payment & Send Proof via WhatsApp
+      // Confirm Payment & Contact Admin via WhatsApp
       document.getElementById('confirmWaPaymentBtn').addEventListener('click', () => {
         if (!currentOrder) return;
         const wa = normalizeWaNumber(state.settings.waNumber);
+        const statusLabel = getOrderStatusMeta(currentOrder.status).label;
         const messageLines = [
-          'Halo Admin *RAPUNEO*, saya sudah melakukan pembayaran via QRIS dan ingin konfirmasi pesanan:',
+          'Halo Admin *RAPUNEO*, saya ingin konfirmasi pesanan saya:',
           '',
           '*DETAIL PESANAN*',
           `\u2022 Order ID: #${currentOrder.orderId}`,
@@ -2620,15 +3168,16 @@
           `\u2022 Kategori: ${currentOrder.category}`,
           `\u2022 Jumlah: ${currentOrder.qty}x`,
           `\u2022 Total Harga: ${formatIDR(currentOrder.total)}`,
-          `\u2022 Username Roblox: @${currentOrder.username}`,
-          `\u2022 Waktu Pesan: ${currentOrder.createdAtText}`,
+          `\u2022 Metode Bayar: ${currentOrder.paymentMethod || 'QRIS DANA Bisnis'}`,
+          `\u2022 Status Saat Ini: ${statusLabel}`,
+          `\u2022 Username Roblox: @${currentOrder.robloxUsername || currentOrder.username || ''}`,
           '',
-          'Berikut saya lampirkan screenshot bukti pembayaran QRIS. Mohon segera diproses ya, terima kasih!'
+          'Mohon bantu proses pesanan saya ya (lampirkan screenshot bukti pembayaran jika sudah transfer). Terima kasih!'
         ];
 
         const waUrl = `https://wa.me/${encodeURIComponent(wa)}?text=${encodeURIComponent(messageLines.join('\n'))}`;
         window.open(waUrl, '_blank', 'noopener,noreferrer');
-        showToast('Membuka WhatsApp untuk pengiriman bukti pembayaran...', 'info');
+        showToast('Membuka WhatsApp untuk menghubungi Admin...', 'info');
       });
 
       // Hero "Tanya Stok via WA" button
@@ -2859,6 +3408,70 @@
             handleFirestoreError(err, 'list', 'products');
           }
         );
+
+        // 3. Real-time public verified Reviews listener (PII-free)
+        onSnapshot(
+          collection(db, 'reviews'),
+          (snap) => {
+            const reviews = [];
+            snap.forEach((docSnap) => {
+              const d = docSnap.data();
+              if (d && typeof d === 'object' && Number.isFinite(Number(d.rating))) {
+                reviews.push(d);
+              }
+            });
+            reviews.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+            renderPublicReviews(reviews);
+          },
+          (err) => {
+            handleFirestoreError(err, 'list', 'reviews');
+          }
+        );
+      }
+
+      function renderPublicReviews(reviews) {
+        const grid = document.getElementById('publicReviewsGrid');
+        const empty = document.getElementById('publicReviewsEmpty');
+        const avgEl = document.getElementById('reviewsAvgScore');
+        const countEl = document.getElementById('reviewsCountText');
+        if (!grid || !empty) return;
+
+        if (!reviews || reviews.length === 0) {
+          grid.innerHTML = '';
+          empty.classList.remove('hidden');
+          avgEl.textContent = '-';
+          countEl.textContent = '(0 ulasan)';
+          return;
+        }
+
+        const totalScore = reviews.reduce((sum, r) => sum + Math.max(1, Math.min(5, Math.round(Number(r.rating) || 0))), 0);
+        const avg = (totalScore / reviews.length).toFixed(1);
+        avgEl.textContent = `${avg} / 5.0`;
+        countEl.textContent = `(${reviews.length} ulasan)`;
+        empty.classList.add('hidden');
+
+        grid.innerHTML = reviews.slice(0, 12).map((r) => {
+          const stars = Math.max(1, Math.min(5, Math.round(Number(r.rating) || 5)));
+          const starStr = '\u2605'.repeat(stars) + '\u2606'.repeat(5 - stars);
+          const dateLabel = r.createdAt
+            ? new Date(r.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
+            : '';
+          return `
+            <article class="glass-card rounded-2xl p-4 space-y-2.5 flex flex-col justify-between">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-amber-400 text-sm tracking-wide font-bold" aria-label="${stars} dari 5 bintang">${starStr}</span>
+                  <span class="text-[10px] text-slate-500">${escapeHTML(dateLabel)}</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">"${escapeHTML(r.feedback || '')}"</p>
+              </div>
+              <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2 text-[11px]">
+                <span class="font-bold text-indigo-300 truncate">${escapeHTML(r.productName || 'Item Roblox')}</span>
+                <span class="text-slate-400 shrink-0">@${escapeHTML(r.displayLabel || 'Player')}</span>
+              </div>
+            </article>
+          `;
+        }).join('');
       }
 
       function switchAdminTab(tabName) {
@@ -2866,7 +3479,8 @@
         const map = {
           products: { btn: 'tabBtnProducts', panel: 'tabPanelProducts' },
           settings: { btn: 'tabBtnSettings', panel: 'tabPanelSettings' },
-          backup: { btn: 'tabBtnBackup', panel: 'tabPanelBackup' }
+          backup: { btn: 'tabBtnBackup', panel: 'tabPanelBackup' },
+          orders: { btn: 'tabBtnOrders', panel: 'tabPanelOrders' }
         };
 
         Object.entries(map).forEach(([key, ids]) => {
@@ -2876,13 +3490,17 @@
 
           btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
           if (isSelected) {
-            btn.className = 'admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold border-b-2 border-indigo-500 text-white bg-indigo-500/10 transition whitespace-nowrap';
+            btn.className = 'admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-bold border-b-2 border-indigo-500 text-white bg-indigo-500/10 transition whitespace-nowrap inline-flex items-center gap-1.5';
             panel.classList.remove('hidden');
           } else {
-            btn.className = 'admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition whitespace-nowrap';
+            btn.className = 'admin-tab-btn px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition whitespace-nowrap inline-flex items-center gap-1.5';
             panel.classList.add('hidden');
           }
         });
+
+        if (tabName === 'orders') {
+          renderAdminOrders();
+        }
       }
 
       document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
@@ -3007,6 +3625,282 @@
         openDialog(adminModal);
       }
 
+      let myOrdersUnsub = null;
+      let adminOrdersUnsub = null;
+      let myOrdersList = [];
+      let adminOrdersList = [];
+      let activeAdminOrderFilter = 'ALL';
+
+      function updateMyOrdersBadge() {
+        const badge = document.getElementById('myOrdersBadge');
+        if (!badge) return;
+        const activeCount = myOrdersList.filter((o) => o.status !== 'completed').length;
+        badge.textContent = String(activeCount);
+        badge.classList.toggle('hidden', activeCount === 0);
+      }
+
+      function updateAdminOrdersBadge() {
+        const badge = document.getElementById('adminOrdersCountBadge');
+        if (!badge) return;
+        const needsAction = adminOrdersList.filter(
+          (o) => o.status === 'paid_pending_admin' || o.status === 'processing'
+        ).length;
+        badge.textContent = String(needsAction);
+        badge.classList.toggle('hidden', needsAction === 0);
+      }
+
+      function renderMyOrders() {
+        const listEl = document.getElementById('myOrdersList');
+        const emptyEl = document.getElementById('myOrdersEmpty');
+        if (!listEl || !emptyEl) return;
+
+        if (myOrdersList.length === 0) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        listEl.innerHTML = myOrdersList.map((o) => {
+          const meta = getOrderStatusMeta(o.status);
+          const dateLabel = o.createdAt
+            ? new Date(o.createdAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+            : '';
+          const ratingBadge = o.rating
+            ? `<span class="text-amber-400 text-[11px] font-bold">${'\u2605'.repeat(o.rating)}</span>`
+            : (o.status === 'completed' ? `<span class="text-[11px] font-bold text-amber-300 underline">Beri Rating</span>` : '');
+          return `
+            <button type="button" data-open-order="${escapeHTML(o.orderId)}"
+              class="w-full text-left bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-indigo-500/40 rounded-2xl p-3.5 transition space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-xs font-bold text-indigo-300">#${escapeHTML(o.orderId)}</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${meta.pillClass}">${escapeHTML(meta.label)}</span>
+              </div>
+              <div class="flex items-baseline justify-between gap-2">
+                <p class="text-sm font-bold text-white truncate">${escapeHTML(o.productName)} <span class="text-slate-400 font-medium">(${o.qty}x)</span></p>
+                <span class="text-xs font-extrabold text-emerald-400 tabular-nums shrink-0">${escapeHTML(formatIDR(o.total))}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                <span>@${escapeHTML(o.robloxUsername)} &bull; ${escapeHTML(dateLabel)}</span>
+                ${ratingBadge}
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderAdminOrders() {
+        const listEl = document.getElementById('adminOrdersList');
+        const emptyEl = document.getElementById('adminOrdersEmpty');
+        if (!listEl || !emptyEl) return;
+
+        // Update filter button styles
+        document.querySelectorAll('#adminOrdersFilterBar .order-filter-btn').forEach((btn) => {
+          const isAct = btn.getAttribute('data-order-filter') === activeAdminOrderFilter;
+          btn.className = isAct
+            ? 'order-filter-btn px-3 py-1.5 rounded-full text-xs font-bold border bg-indigo-600 text-white border-indigo-400/60 transition'
+            : 'order-filter-btn px-3 py-1.5 rounded-full text-xs font-semibold border bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800 transition';
+        });
+
+        const filtered = adminOrdersList.filter(
+          (o) => activeAdminOrderFilter === 'ALL' || o.status === activeAdminOrderFilter
+        );
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        listEl.innerHTML = filtered.map((o) => {
+          const meta = getOrderStatusMeta(o.status);
+          const dateLabel = o.createdAt
+            ? new Date(o.createdAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+            : '';
+          const ratingHtml = o.rating
+            ? `<div class="rounded-xl bg-amber-500/10 border border-amber-500/25 px-3 py-2 text-xs space-y-0.5">
+                 <span class="text-amber-400 font-bold">${'\u2605'.repeat(o.rating)}${'\u2606'.repeat(5 - o.rating)}</span>
+                 <p class="text-slate-200 italic">"${escapeHTML(o.feedback || '')}"</p>
+               </div>`
+            : '';
+
+          return `
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs font-bold text-indigo-300 bg-indigo-500/10 border border-indigo-500/25 px-2 py-0.5 rounded-md">#${escapeHTML(o.orderId)}</span>
+                  <span class="text-[11px] text-slate-400">${escapeHTML(dateLabel)}</span>
+                </div>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold ${meta.pillClass}">${escapeHTML(meta.label)}</span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                <p class="text-slate-200"><span class="text-slate-400">Item:</span> <strong>${escapeHTML(o.productName)}</strong> (${o.qty}x)</p>
+                <p class="text-emerald-400 font-extrabold sm:text-right tabular-nums">${escapeHTML(formatIDR(o.total))}</p>
+                <p class="text-slate-200"><span class="text-slate-400">Akun Roblox:</span> <strong class="text-indigo-300">@${escapeHTML(o.robloxUsername)}</strong></p>
+                <p class="text-slate-300 sm:text-right"><span class="text-slate-400">Bayar:</span> ${escapeHTML(o.paymentMethod || 'QRIS')}</p>
+              </div>
+
+              ${ratingHtml}
+
+              <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-800/80">
+                ${o.status === 'pending_payment' ? `<button type="button" data-admin-order-status="paid_pending_admin" data-order-id="${escapeHTML(o.orderId)}" class="px-3 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-200 border border-indigo-500/35 text-xs font-bold transition">Tandai Sudah Dibayar</button>` : ''}
+                ${o.status === 'paid_pending_admin' || o.status === 'pending_payment' ? `<button type="button" data-admin-order-status="processing" data-order-id="${escapeHTML(o.orderId)}" class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 text-xs font-bold transition">Proses Item</button>` : ''}
+                ${o.status !== 'completed' ? `<button type="button" data-admin-order-status="completed" data-order-id="${escapeHTML(o.orderId)}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">Konfirmasi Selesai</button>` : ''}
+                <button type="button" data-admin-order-delete="${escapeHTML(o.orderId)}" class="ml-auto px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-bold transition">Hapus</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('adminOrdersFilterBar').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-order-filter]');
+        if (!btn) return;
+        activeAdminOrderFilter = btn.getAttribute('data-order-filter') || 'ALL';
+        renderAdminOrders();
+      });
+
+      document.getElementById('adminOrdersList').addEventListener('click', async (e) => {
+        const statusBtn = e.target.closest('[data-admin-order-status]');
+        if (statusBtn) {
+          const orderId = statusBtn.getAttribute('data-order-id');
+          const nextStatus = statusBtn.getAttribute('data-admin-order-status');
+          statusBtn.disabled = true;
+          try {
+            await updateDoc(doc(db, 'orders', orderId), {
+              status: nextStatus,
+              updatedAt: new Date().toISOString()
+            });
+            showToast(`Order #${orderId} -> ${getOrderStatusMeta(nextStatus).label}`, 'success');
+          } catch (err) {
+            handleFirestoreError(err, 'update', `orders/${orderId}`);
+            showToast('Gagal mengubah status pesanan.', 'error');
+          } finally {
+            statusBtn.disabled = false;
+          }
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-admin-order-delete]');
+        if (delBtn) {
+          const orderId = delBtn.getAttribute('data-admin-order-delete');
+          askConfirmation({
+            title: 'Hapus Pesanan?',
+            message: `Pesanan #${orderId} akan dihapus permanen dari Cloud Firestore.`,
+            confirmLabel: 'Ya, Hapus',
+            danger: true,
+            onConfirm: async () => {
+              try {
+                await deleteDoc(doc(db, 'orders', orderId));
+                showToast(`Pesanan #${orderId} dihapus.`, 'info');
+              } catch (err) {
+                handleFirestoreError(err, 'delete', `orders/${orderId}`);
+                showToast('Gagal menghapus pesanan.', 'error');
+              }
+            }
+          });
+        }
+      });
+
+      function detachScopedOrderListeners() {
+        if (myOrdersUnsub) { myOrdersUnsub(); myOrdersUnsub = null; }
+        if (adminOrdersUnsub) { adminOrdersUnsub(); adminOrdersUnsub = null; }
+        myOrdersList = [];
+        adminOrdersList = [];
+        updateMyOrdersBadge();
+        updateAdminOrdersBadge();
+      }
+
+      function attachScopedOrderListeners(user) {
+        detachScopedOrderListeners();
+        if (!user) return;
+
+        // Buyer's own orders (strictly scoped to satisfy firestore.rules allow list)
+        const myOrdersQuery = query(collection(db, 'orders'), where('buyerUid', '==', user.uid));
+        myOrdersUnsub = onSnapshot(
+          myOrdersQuery,
+          (snap) => {
+            const list = [];
+            snap.forEach((d) => list.push(d.data()));
+            list.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+            myOrdersList = list;
+            updateMyOrdersBadge();
+            if (document.getElementById('myOrdersModal').open) {
+              renderMyOrders();
+            }
+          },
+          (err) => handleFirestoreError(err, 'list', 'orders(mine)')
+        );
+
+        // Admin listener for ALL orders
+        if (isAuthorizedAdmin(user)) {
+          adminOrdersUnsub = onSnapshot(
+            collection(db, 'orders'),
+            (snap) => {
+              const list = [];
+              snap.forEach((d) => list.push(d.data()));
+              list.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+              adminOrdersList = list;
+              updateAdminOrdersBadge();
+              if (adminModal.open && activeAdminTab === 'orders') {
+                renderAdminOrders();
+              }
+            },
+            (err) => handleFirestoreError(err, 'list', 'orders(admin)')
+          );
+        }
+      }
+
+      // My Orders Modal triggers
+      const myOrdersModal = document.getElementById('myOrdersModal');
+      function syncMyOrdersAuthUI() {
+        const signedIn = Boolean(auth.currentUser);
+        document.getElementById('myOrdersAuthPrompt').classList.toggle('hidden', signedIn);
+        document.getElementById('myOrdersContent').classList.toggle('hidden', !signedIn);
+        if (signedIn) {
+          document.getElementById('myOrdersUserLabel').textContent = `Akun: ${auth.currentUser.email || ''}`;
+          renderMyOrders();
+        }
+      }
+
+      document.getElementById('openMyOrdersBtn').addEventListener('click', () => {
+        syncMyOrdersAuthUI();
+        openDialog(myOrdersModal);
+      });
+
+      document.getElementById('myOrdersSignInBtn').addEventListener('click', async () => {
+        try {
+          await signInWithPopup(auth, googleProvider);
+          syncMyOrdersAuthUI();
+          showToast('Berhasil login! Menampilkan pesanan kamu.', 'success');
+        } catch (err) {
+          const code = err && err.code ? String(err.code) : '';
+          if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+            showToast('Gagal login Google.', 'error');
+          }
+        }
+      });
+
+      document.getElementById('myOrdersSignOutBtn').addEventListener('click', async () => {
+        try {
+          await signOut(auth);
+          syncMyOrdersAuthUI();
+          showToast('Berhasil keluar.', 'info');
+        } catch (_e) { /* ignore */ }
+      });
+
+      document.getElementById('myOrdersList').addEventListener('click', (e) => {
+        const card = e.target.closest('[data-open-order]');
+        if (!card) return;
+        const id = card.getAttribute('data-open-order');
+        const found = myOrdersList.find((o) => o.orderId === id);
+        if (!found) return;
+        closeDialog(myOrdersModal);
+        openOrderTrackerModal(found);
+      });
+
       onAuthStateChanged(auth, (user) => {
         currentUser = user;
         if (isAuthorizedAdmin(user)) {
@@ -3015,6 +3909,10 @@
           if (adminHeaderSub) adminHeaderSub.textContent = `Cloud Sync Aktif \u2022 ${user.email}`;
         } else {
           adminUnlocked = false;
+        }
+        attachScopedOrderListeners(user);
+        if (myOrdersModal && myOrdersModal.open) {
+          syncMyOrdersAuthUI();
         }
       });
 

@@ -67,6 +67,81 @@
         }
       },
       "required": ["id", "name", "category", "price", "stock", "description", "createdAt", "history"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Transparent customer order tracking record with payment method, status lifecycle, and post-completion star feedback.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "description": "Unique Order ID matching the document ID (e.g. RPN-ABC123)."
+        },
+        "buyerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the buyer who placed the order (immutable)."
+        },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "category": { "type": "string" },
+        "qty": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "total": { "type": "number" },
+        "robloxUsername": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "status": {
+          "type": "string",
+          "description": "One of: pending_payment, paid_pending_admin, processing, completed."
+        },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "rating": {
+          "type": "number",
+          "description": "Optional star rating 1..5 submitted once after completion."
+        },
+        "feedback": {
+          "type": "string",
+          "description": "Optional review message submitted with rating."
+        },
+        "ratedAt": {
+          "type": "string",
+          "description": "Optional ISO timestamp when rating was submitted."
+        }
+      },
+      "required": [
+        "orderId",
+        "buyerUid",
+        "productId",
+        "productName",
+        "category",
+        "qty",
+        "unitPrice",
+        "total",
+        "robloxUsername",
+        "paymentMethod",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Public, PII-free verified customer rating and feedback created once after an order is completed.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string" },
+        "buyerUid": { "type": "string" },
+        "productName": { "type": "string" },
+        "category": { "type": "string" },
+        "displayLabel": {
+          "type": "string",
+          "description": "Masked buyer label (e.g. Pla***123)."
+        },
+        "rating": { "type": "number" },
+        "feedback": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["orderId", "buyerUid", "productName", "category", "displayLabel", "rating", "feedback", "createdAt"]
     }
   },
   "auth": {
@@ -80,6 +155,14 @@
     "/products/{productId}": {
       "schema": { "$ref": "#/entities/Product" },
       "description": "Public catalog of Roblox items readable by all buyers and writable only by the verified store admin."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Buyer-owned order tracking documents with authoritative catalog price verification and strict status lifecycle."
+    },
+    "/reviews/{orderId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Public verified customer ratings and feedback tied to completed orders (no payment/order PII exposed)."
     }
   }
 }

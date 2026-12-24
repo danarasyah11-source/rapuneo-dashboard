@@ -8,7 +8,7 @@ rules_version = '2';
 // ------------------
 // 1. /settings/store (singleton document; all other /settings/* IDs denied)
 //    - waNumber  : string  (required, matches ^62[0-9]{8,15}$)
-//    - qrisUrl   : string  (required, 1..500 chars, blocks javascript:/vbscript:)
+//    - qrisUrl   : string  (required, 1..500 chars, https:// or safe relative path)
 //    - storeOpen : bool    (required)
 //    - updatedAt : string  (required, <= 64 chars, ISO 8601 timestamp)
 //
@@ -23,23 +23,55 @@ rules_version = '2';
 //    - createdAt   : number  (required, immutable, >= 0, epoch ms)
 //    - history     : list    (required, 1..20 entries of price history points)
 //
+// 3. /orders/{orderId}
+//    - orderId        : string  (required, immutable, == orderId, matches ^RPN-[A-Z0-9]{6,12}$)
+//    - buyerUid       : string  (required, immutable, == request.auth.uid on create)
+//    - productId      : string  (required, immutable, 1..64 chars, must exist in /products)
+//    - productName    : string  (required, immutable, 1..80 chars, == product.name)
+//    - category       : string  (required, immutable, 1..50 chars, == product.category)
+//    - qty            : int     (required, immutable, 1..product.stock and <= 99999)
+//    - unitPrice      : number  (required, immutable, 0..999999999, == product.price)
+//    - total          : number  (required, immutable, 0..9999999999, == unitPrice * qty)
+//    - robloxUsername : string  (required, immutable, matches ^[A-Za-z0-9_]{3,20}$)
+//    - paymentMethod  : string  (required, immutable, 1..40 chars)
+//    - status         : string  (required, 'pending_payment'|'paid_pending_admin'|'processing'|'completed')
+//    - createdAt      : string  (required, immutable, 1..64 chars)
+//    - updatedAt      : string  (required, 1..64 chars)
+//    - rating         : int     (optional, post-completion only, one-time, 1..5)
+//    - feedback       : string  (optional, post-completion only, one-time, <= 300 chars)
+//    - ratedAt        : string  (optional, post-completion only, one-time, 1..64 chars)
+//
+// 4. /reviews/{orderId} (public, PII-free verified storefront reviews)
+//    - orderId      : string  (required, == orderId, must match completed order owned by caller)
+//    - buyerUid     : string  (required, == request.auth.uid)
+//    - productName  : string  (required, 1..80 chars, == order.productName)
+//    - category     : string  (required, 1..50 chars, == order.category)
+//    - displayLabel : string  (required, 1..24 chars)
+//    - rating       : int     (required, 1..5)
+//    - feedback     : string  (required, <= 300 chars)
+//    - createdAt    : string  (required, 1..64 chars)
+//
 // Access Matrix
 // -------------
-// Auth provider: Google Sign-In (google.com) ONLY for admin access.
+// Auth provider: Google Sign-In (google.com) for admin access; Firebase Auth for buyers.
 // Admin identity: danarasyah11@gmail.com with email_verified == true.
 //
-// Collection / Path       | get    | list   | create | update | delete
-// ------------------------|--------|--------|--------|--------|--------
-// /settings/store         | public | deny   | admin* | admin* | deny
-// /settings/{other}       | deny   | deny   | deny   | deny   | deny
-// /products/{productId}   | public | public | admin* | admin* | admin
-// /{document=**}          | deny   | deny   | deny   | deny   | deny
+// Collection / Path       | get         | list        | create | update       | delete
+// ------------------------|-------------|-------------|--------|--------------|--------
+// /settings/store         | public      | deny        | admin* | admin*       | deny
+// /settings/{other}       | deny        | deny        | deny   | deny         | deny
+// /products/{productId}   | public      | public      | admin* | admin*       | admin
+// /orders/{orderId}       | admin/owner | admin/owner | buyer* | admin/buyer* | admin
+// /reviews/{orderId}      | public      | public      | buyer* | deny         | admin
+// /{document=**}          | deny        | deny        | deny   | deny         | deny
 //
-// (* subject to strict schema, type, size, and immutability validators)
+// (* subject to strict schema, type, size, ownership, and immutability validators)
 //
-// Note: Public read on /settings/store and /products/{productId} is intentional
-// for the unauthenticated storefront catalog and store status check. No secrets,
-// PII, or admin PINs are stored in either collection.
+// Note: Public read on /settings/store, /products/{productId}, and
+// /reviews/{orderId} is intentional for the unauthenticated storefront catalog,
+// store status, and verified reviews (no email, payment info, or order totals).
+// Orders require authentication and are readable/modifiable only by the owning
+// buyer or the admin.
 // =============================================================================
 
 service cloud.firestore {
@@ -83,7 +115,14 @@ service cloud.firestore {
       return url is string
         && url.size() >= 1
         && url.size() <= 500
-        && !url.lower().matches('^[ \t\n\r]*(javascript|vbscript):.*');
+        && (
+          url.matches('^https://[^ \t\n\r]+$')
+          || (
+            !url.matches('^//.*')
+            && !url.lower().matches('^[ \t\n\r]*(javascript|vbscript|data):.*')
+            && url.matches('^[A-Za-z0-9._~/%?&=-]+$')
+          )
+        );
     }
 
     function isValidProductImageUrl(url) {
@@ -166,6 +205,133 @@ service cloud.firestore {
         && data.history.size() <= 20;
     }
 
+    function isValidOrderStatus(status) {
+      return status in [
+        'pending_payment',
+        'paid_pending_admin',
+        'processing',
+        'completed'
+      ];
+    }
+
+    function isValidOrderTimestamp(ts) {
+      return ts is string
+        && ts.size() >= 1
+        && ts.size() <= 64;
+    }
+
+    function matchesCatalogProduct(data) {
+      let prod = get(/databases/$(database)/documents/products/$(data.productId)).data;
+      return data.unitPrice == prod.price
+        && data.productName == prod.name
+        && data.category == prod.category
+        && data.qty is int
+        && data.qty >= 1
+        && data.qty <= prod.stock
+        && data.qty <= 99999
+        && data.total == data.unitPrice * data.qty;
+    }
+
+    function isValidOrderCreate(data, orderId) {
+      let required = [
+        'orderId',
+        'buyerUid',
+        'productId',
+        'productName',
+        'category',
+        'qty',
+        'unitPrice',
+        'total',
+        'robloxUsername',
+        'paymentMethod',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasOnlyAllowedFields(data, required)
+        && hasRequiredFields(data, required)
+        && data.orderId is string
+        && data.orderId == orderId
+        && data.orderId.matches('^RPN-[A-Z0-9]{6,12}$')
+        && data.buyerUid is string
+        && data.buyerUid == request.auth.uid
+        && data.productId is string
+        && data.productId.size() >= 1
+        && data.productId.size() <= 64
+        && data.productName is string
+        && data.productName.size() >= 1
+        && data.productName.size() <= 80
+        && data.category is string
+        && data.category.size() >= 1
+        && data.category.size() <= 50
+        && data.qty is int
+        && data.qty >= 1
+        && data.qty <= 99999
+        && data.unitPrice is number
+        && data.unitPrice >= 0
+        && data.unitPrice <= 999999999
+        && data.total is number
+        && data.total >= 0
+        && data.total <= 9999999999
+        && data.total == data.unitPrice * data.qty
+        && data.robloxUsername is string
+        && data.robloxUsername.matches('^[A-Za-z0-9_]{3,20}$')
+        && data.paymentMethod is string
+        && data.paymentMethod.size() >= 1
+        && data.paymentMethod.size() <= 40
+        && data.status == 'pending_payment'
+        && isValidOrderTimestamp(data.createdAt)
+        && isValidOrderTimestamp(data.updatedAt)
+        && exists(/databases/$(database)/documents/products/$(data.productId))
+        && matchesCatalogProduct(data);
+    }
+
+    function matchesCompletedOrder(data, orderId) {
+      let order = get(/databases/$(database)/documents/orders/$(orderId)).data;
+      return order.buyerUid == request.auth.uid
+        && order.status == 'completed'
+        && data.productName == order.productName
+        && data.category == order.category;
+    }
+
+    function isValidReviewCreate(data, orderId) {
+      let required = [
+        'orderId',
+        'buyerUid',
+        'productName',
+        'category',
+        'displayLabel',
+        'rating',
+        'feedback',
+        'createdAt'
+      ];
+      return hasOnlyAllowedFields(data, required)
+        && hasRequiredFields(data, required)
+        && data.orderId is string
+        && data.orderId == orderId
+        && data.orderId.size() >= 4
+        && data.orderId.size() <= 24
+        && data.buyerUid is string
+        && data.buyerUid == request.auth.uid
+        && data.productName is string
+        && data.productName.size() >= 1
+        && data.productName.size() <= 80
+        && data.category is string
+        && data.category.size() >= 1
+        && data.category.size() <= 50
+        && data.displayLabel is string
+        && data.displayLabel.size() >= 1
+        && data.displayLabel.size() <= 24
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5
+        && data.feedback is string
+        && data.feedback.size() <= 300
+        && isValidOrderTimestamp(data.createdAt)
+        && exists(/databases/$(database)/documents/orders/$(orderId))
+        && matchesCompletedOrder(data, orderId);
+    }
+
     // -------------------------------------------------------------------------
     // Rules — Store Settings (singleton /settings/store only)
     // -------------------------------------------------------------------------
@@ -188,6 +354,60 @@ service cloud.firestore {
       allow update: if isAdmin()
         && isValidProduct(request.resource.data)
         && areImmutableFieldsUnchanged(['id', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Rules — Orders (/orders/{orderId})
+    // -------------------------------------------------------------------------
+
+    match /orders/{orderId} {
+      allow get: if isAuthenticated()
+        && (isAdmin() || resource.data.buyerUid == request.auth.uid);
+      allow list: if isAuthenticated()
+        && (isAdmin() || resource.data.buyerUid == request.auth.uid);
+      allow create: if isAuthenticated()
+        && isValidOrderCreate(request.resource.data, orderId);
+      allow update: if (
+          isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && isValidOrderStatus(request.resource.data.status)
+          && isValidOrderTimestamp(request.resource.data.updatedAt)
+        )
+        || (
+          isAuthenticated()
+          && resource.data.buyerUid == request.auth.uid
+          && resource.data.status == 'pending_payment'
+          && request.resource.data.status == 'paid_pending_admin'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && isValidOrderTimestamp(request.resource.data.updatedAt)
+        )
+        || (
+          isAuthenticated()
+          && resource.data.buyerUid == request.auth.uid
+          && resource.data.status == 'completed'
+          && !('rating' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating', 'feedback', 'ratedAt', 'updatedAt'])
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1
+          && request.resource.data.rating <= 5
+          && request.resource.data.feedback is string
+          && request.resource.data.feedback.size() <= 300
+          && isValidOrderTimestamp(request.resource.data.ratedAt)
+          && isValidOrderTimestamp(request.resource.data.updatedAt)
+        );
+      allow delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Rules — Public Verified Reviews (/reviews/{orderId})
+    // -------------------------------------------------------------------------
+
+    match /reviews/{orderId} {
+      allow get, list: if true;
+      allow create: if isAuthenticated()
+        && isValidReviewCreate(request.resource.data, orderId);
+      allow update: if false;
       allow delete: if isAdmin();
     }
 
