@@ -53,6 +53,10 @@
           "type": "string",
           "description": "Short item description and delivery notes."
         },
+        "imageUrl": {
+          "type": "string",
+          "description": "Optional product photo: HTTPS URL, relative path, or compressed base64 image data URI (empty string when omitted)."
+        },
         "createdAt": {
           "type": "number",
           "description": "Unix epoch milliseconds when product was created."
