@@ -207,6 +207,20 @@
       -webkit-appearance: none;
       appearance: none;
     }
+
+    @keyframes csBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+    .cs-dot {
+      animation: csBounce 1.1s infinite ease-in-out;
+    }
+    .cs-dot:nth-child(2) { animation-delay: 0.15s; }
+    .cs-dot:nth-child(3) { animation-delay: 0.3s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cs-dot { animation: none !important; opacity: 0.8; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-200">
@@ -1330,6 +1344,79 @@
       </div>
     </div>
   </dialog>
+
+  <!-- ======================================================================= -->
+  <!-- FLOATING CS AI AGENT: NEO — ASISTEN CUSTOMER SERVICE RAPUNEO            -->
+  <!-- ======================================================================= -->
+  <button id="csFabBtn" type="button" aria-expanded="false" aria-controls="csChatPanel" aria-label="Buka CS AI RAPUNEO"
+    class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 inline-flex items-center gap-2.5 pl-3.5 pr-4 py-3 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-2xl shadow-indigo-600/40 border border-indigo-400/40 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+    <span class="relative flex items-center justify-center w-6 h-6 rounded-full bg-white/15">
+      <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="3"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>
+      </svg>
+      <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-indigo-600"></span>
+    </span>
+    <span>CS AI</span>
+  </button>
+
+  <section id="csChatPanel" aria-label="Chat Asisten CS AI RAPUNEO"
+    class="hidden fixed bottom-20 right-3 left-3 sm:left-auto sm:right-6 sm:bottom-24 z-40 sm:w-[23.5rem] h-[min(74dvh,34rem)] glass-modal rounded-3xl overflow-hidden flex flex-col border border-indigo-500/30 shadow-2xl">
+    <!-- Chat Header -->
+    <div class="px-4 py-3.5 border-b border-slate-800 bg-gradient-to-r from-indigo-950/90 to-slate-950/90 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="relative w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white shrink-0 shadow-md shadow-indigo-500/30">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="3"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>
+          </svg>
+          <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-slate-950"></span>
+        </div>
+        <div class="min-w-0">
+          <h2 class="text-sm font-extrabold text-white truncate leading-tight">NEO &bull; CS AI RAPUNEO</h2>
+          <p class="text-[11px] text-emerald-400 font-medium leading-tight">Online &bull; Jawab instan &amp; real-time</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="csResetChatBtn" type="button" title="Reset percakapan" aria-label="Reset percakapan"
+          class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+          </svg>
+        </button>
+        <button id="csCloseBtn" type="button" aria-label="Tutup chat CS AI"
+          class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Messages Body -->
+    <div id="csChatMessages" class="flex-1 overflow-y-auto custom-scroll p-3.5 space-y-3 bg-slate-950/40" aria-live="polite"></div>
+
+    <!-- Quick Reply Chips -->
+    <div id="csQuickChips" class="px-3 py-2 border-t border-slate-800/80 bg-slate-900/70 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+      <button type="button" data-cs-prompt="Stok dan harga item apa saja yang tersedia?" class="px-2.5 py-1.5 rounded-full bg-slate-800 hover:bg-indigo-600/30 text-slate-200 border border-slate-700 hover:border-indigo-500/40 text-[11px] font-semibold whitespace-nowrap shrink-0 transition">Cek Stok &amp; Harga</button>
+      <button type="button" data-cs-prompt="Bagaimana cara beli dan metode pembayarannya?" class="px-2.5 py-1.5 rounded-full bg-slate-800 hover:bg-indigo-600/30 text-slate-200 border border-slate-700 hover:border-indigo-500/40 text-[11px] font-semibold whitespace-nowrap shrink-0 transition">Cara Beli &amp; Bayar</button>
+      <button type="button" data-cs-prompt="Bagaimana cara lacak status pesanan saya?" class="px-2.5 py-1.5 rounded-full bg-slate-800 hover:bg-indigo-600/30 text-slate-200 border border-slate-700 hover:border-indigo-500/40 text-[11px] font-semibold whitespace-nowrap shrink-0 transition">Lacak Pesanan</button>
+      <button type="button" data-cs-prompt="Apakah toko RAPUNEO aman dan berapa ratingnya?" class="px-2.5 py-1.5 rounded-full bg-slate-800 hover:bg-indigo-600/30 text-slate-200 border border-slate-700 hover:border-indigo-500/40 text-[11px] font-semibold whitespace-nowrap shrink-0 transition">Aman &amp; Rating?</button>
+      <button type="button" data-cs-prompt="Saya mau hubungi admin via WhatsApp" class="px-2.5 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold whitespace-nowrap shrink-0 transition">Admin WA</button>
+    </div>
+
+    <!-- Chat Input Bar -->
+    <form id="csChatForm" class="p-3 border-t border-slate-800 bg-slate-950/90 flex items-center gap-2 shrink-0">
+      <label for="csChatInput" class="sr-only">Tulis pertanyaan untuk CS AI RAPUNEO</label>
+      <input id="csChatInput" type="text" autocomplete="off" maxlength="240" placeholder="Tanya harga, stok, cara bayar, Order ID..."
+        class="flex-1 min-h-[42px] bg-slate-900 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+      <button id="csSendBtn" type="submit" aria-label="Kirim pesan"
+        class="w-10 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white flex items-center justify-center shrink-0 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>
+        </svg>
+      </button>
+    </form>
+  </section>
 
   <!-- ======================================================================= -->
   <!-- APPLICATION JAVASCRIPT                                                  -->
@@ -3429,7 +3516,10 @@
         );
       }
 
+      let latestPublicReviews = [];
+
       function renderPublicReviews(reviews) {
+        latestPublicReviews = Array.isArray(reviews) ? reviews : [];
         const grid = document.getElementById('publicReviewsGrid');
         const empty = document.getElementById('publicReviewsEmpty');
         const avgEl = document.getElementById('reviewsAvgScore');
@@ -4440,6 +4530,434 @@
         const btn = e.target.closest('[data-open-product]');
         if (!btn) return;
         openProductModal(btn.getAttribute('data-open-product'));
+      });
+
+      // =========================================================================
+      // CS AI AGENT: NEO — LIVE DATA-AWARE CUSTOMER SERVICE ASSISTANT
+      // =========================================================================
+      const csFabBtn = document.getElementById('csFabBtn');
+      const csChatPanel = document.getElementById('csChatPanel');
+      const csCloseBtn = document.getElementById('csCloseBtn');
+      const csResetChatBtn = document.getElementById('csResetChatBtn');
+      const csChatMessages = document.getElementById('csChatMessages');
+      const csQuickChips = document.getElementById('csQuickChips');
+      const csChatForm = document.getElementById('csChatForm');
+      const csChatInput = document.getElementById('csChatInput');
+
+      let csInitialized = false;
+      let csReplyTimer = null;
+
+      function formatCsTime() {
+        return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function buildCsWaUrl(messageText) {
+        const wa = normalizeWaNumber(state.settings.waNumber);
+        const text = String(messageText || 'Halo Admin RAPUNEO, saya butuh bantuan.');
+        return `https://wa.me/${wa}?text=${encodeURIComponent(text)}`;
+      }
+
+      function scrollCsToBottom() {
+        if (!csChatMessages) return;
+        csChatMessages.scrollTop = csChatMessages.scrollHeight;
+      }
+
+      function appendCsMessage(role, htmlBody, actions = []) {
+        if (!csChatMessages) return null;
+        const isUser = role === 'user';
+        const wrapper = document.createElement('div');
+        wrapper.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+
+        const actionsHtml = !isUser && Array.isArray(actions) && actions.length > 0
+          ? `<div class="mt-2.5 flex flex-wrap gap-1.5">${actions.map((a) => {
+              if (a.type === 'product') {
+                return `<button type="button" data-cs-open-product="${escapeHTML(a.productId)}" class="px-2.5 py-1.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-400/40 text-indigo-100 text-[11px] font-bold transition">${escapeHTML(a.label)}</button>`;
+              }
+              if (a.type === 'orders') {
+                return `<button type="button" data-cs-open-orders="1" class="px-2.5 py-1.5 rounded-lg bg-slate-700/80 hover:bg-slate-600 border border-slate-500/40 text-white text-[11px] font-bold transition">${escapeHTML(a.label)}</button>`;
+              }
+              if (a.type === 'wa') {
+                return `<button type="button" data-cs-wa="${escapeHTML(a.message)}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/45 border border-emerald-400/40 text-emerald-100 text-[11px] font-bold transition">${escapeHTML(a.label)}</button>`;
+              }
+              return '';
+            }).join('')}</div>`
+          : '';
+
+        wrapper.innerHTML = `
+          <div class="max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-[13px] leading-relaxed shadow-sm ${
+            isUser
+              ? 'bg-indigo-600 text-white rounded-br-md'
+              : 'bg-slate-800/90 border border-slate-700/80 text-slate-100 rounded-bl-md'
+          }">
+            <div>${isUser ? escapeHTML(htmlBody) : htmlBody}</div>
+            ${actionsHtml}
+            <p class="mt-1 text-[10px] ${isUser ? 'text-indigo-200/80 text-right' : 'text-slate-400'}">${formatCsTime()}</p>
+          </div>
+        `;
+
+        csChatMessages.appendChild(wrapper);
+        scrollCsToBottom();
+        return wrapper;
+      }
+
+      function showCsTyping() {
+        if (!csChatMessages) return null;
+        const el = document.createElement('div');
+        el.id = 'csTypingIndicator';
+        el.className = 'flex justify-start';
+        el.innerHTML = `
+          <div class="rounded-2xl rounded-bl-md bg-slate-800/90 border border-slate-700/80 px-3.5 py-2.5 flex items-center gap-1" aria-label="NEO sedang mengetik">
+            <span class="cs-dot"></span>
+            <span class="cs-dot"></span>
+            <span class="cs-dot"></span>
+          </div>
+        `;
+        csChatMessages.appendChild(el);
+        scrollCsToBottom();
+        return el;
+      }
+
+      function hideCsTyping() {
+        const el = document.getElementById('csTypingIndicator');
+        if (el) el.remove();
+      }
+
+      function renderCsWelcome() {
+        if (!csChatMessages) return;
+        csChatMessages.innerHTML = '';
+        const statusText = state.settings.storeOpen
+          ? '<span class="text-emerald-300 font-bold">ONLINE (Buka)</span>'
+          : '<span class="text-amber-300 font-bold">TUTUP Sementara</span>';
+        appendCsMessage(
+          'ai',
+          `Halo! Saya <strong>NEO</strong>, asisten CS AI <strong>RAPUNEO</strong>.<br>Status toko saat ini: ${statusText}.<br><br>Tanya saya soal <strong>stok &amp; harga item</strong>, <strong>cara beli &amp; bayar</strong>, <strong>lacak Order ID</strong>, atau <strong>rating pembeli</strong>.`,
+          [
+            { type: 'orders', label: 'Cek Pesanan Saya' },
+            { type: 'wa', label: 'Chat Admin WA', message: 'Halo Admin RAPUNEO, saya butuh bantuan.' }
+          ]
+        );
+      }
+
+      function formatCsProductLine(p) {
+        const stockNum = Number(p.stock) || 0;
+        const stockLabel = stockNum <= 0
+          ? '<span class="text-rose-300 font-semibold">Habis</span>'
+          : (stockNum <= 3
+            ? `<span class="text-amber-300 font-semibold">Sisa ${stockNum}</span>`
+            : `<span class="text-emerald-300 font-semibold">Stok ${stockNum}</span>`);
+        const trend = getPriceTrendMeta(p);
+        const trendTag = trend && trend.direction !== 'flat'
+          ? ` <span class="text-[10px] ${trend.direction === 'down' ? 'text-emerald-300' : 'text-rose-300'}">(${escapeHTML(trend.label)})</span>`
+          : '';
+        return `&bull; <strong>${escapeHTML(p.name)}</strong> (${escapeHTML(p.category)}) &mdash; <span class="text-emerald-300 font-bold">${escapeHTML(formatIDR(p.price))}</span>${trendTag} &bull; ${stockLabel}`;
+      }
+
+      function generateCsAiReply(rawText) {
+        const text = String(rawText || '').trim();
+        const lower = text.toLowerCase();
+        const products = Array.isArray(state.products) ? state.products : [];
+        const availableProducts = products.filter((p) => (Number(p.stock) || 0) > 0);
+
+        // 1. Order ID lookup (e.g. RPN-12AB34)
+        const orderIdMatch = text.match(/\bRPN-[A-Z0-9]{4,12}\b/i);
+        if (orderIdMatch) {
+          const targetId = orderIdMatch[0].toUpperCase();
+          const found = myOrdersList.find((o) => String(o.orderId || '').toUpperCase() === targetId);
+          if (found) {
+            const meta = getOrderStatusMeta(found.status);
+            return {
+              html: `Ketemu! Berikut status live pesanan <strong>#${escapeHTML(found.orderId)}</strong>:<br>` +
+                `&bull; Item: <strong>${escapeHTML(found.productName)}</strong> (x${escapeHTML(String(found.qty))})<br>` +
+                `&bull; Total: <span class="text-emerald-300 font-bold">${escapeHTML(formatIDR(found.total))}</span><br>` +
+                `&bull; Metode: <strong>${escapeHTML(found.paymentMethodLabel || found.paymentMethod || 'QRIS')}</strong><br>` +
+                `&bull; Status: <strong>${escapeHTML(meta.label)}</strong><br><br>` +
+                `Kamu bisa klik tombol di bawah untuk lihat tracker lengkap atau kirim konfirmasi ke Admin WA.`,
+              actions: [
+                { type: 'orders', label: 'Buka Pesanan Saya' },
+                { type: 'wa', label: 'Tanya Admin WA', message: `Halo Admin RAPUNEO, saya ingin cek pesanan #${found.orderId} (${found.productName}).` }
+              ]
+            };
+          }
+          return {
+            html: `Order ID <strong>#${escapeHTML(targetId)}</strong> belum ditemukan di daftar pesanan akun Google yang sedang login saat ini.<br><br>` +
+              `Pastikan kamu sudah <strong>Login Google</strong> di menu <strong>Pesanan</strong> dengan akun yang dipakai saat checkout, atau langsung konfirmasi ke Admin WA.`,
+            actions: [
+              { type: 'orders', label: 'Login & Cek Pesanan' },
+              { type: 'wa', label: 'Cek via Admin WA', message: `Halo Admin RAPUNEO, saya ingin menanyakan status Order ID #${targetId}.` }
+            ]
+          };
+        }
+
+        // 2. General order tracking intent
+        if (/(pesanan|order|lacak|tracking|transaksi|pending|sudah bayar)/.test(lower) && !/(cara beli|cara order|metode|qris|dana|ovo|gopay|bank)/.test(lower)) {
+          if (myOrdersList.length > 0) {
+            const latest = myOrdersList[0];
+            const meta = getOrderStatusMeta(latest.status);
+            return {
+              html: `Kamu memiliki <strong>${myOrdersList.length}</strong> pesanan di akun ini. Terbaru:<br>` +
+                `&bull; <strong>#${escapeHTML(latest.orderId)}</strong> &mdash; ${escapeHTML(latest.productName)}<br>` +
+                `&bull; Status: <strong>${escapeHTML(meta.label)}</strong><br>` +
+                `&bull; Total: <span class="text-emerald-300 font-bold">${escapeHTML(formatIDR(latest.total))}</span><br><br>` +
+                `Alur transparan RAPUNEO: <em>Pending Pembayaran &rarr; Sudah Dibayar &rarr; Pending Pengiriman &rarr; Selesai + Rating Bintang</em>.`,
+              actions: [
+                { type: 'orders', label: 'Lihat Semua Pesanan' },
+                { type: 'wa', label: 'Chat Admin WA', message: `Halo Admin RAPUNEO, saya ingin menanyakan pesanan #${latest.orderId}.` }
+              ]
+            };
+          }
+          return {
+            html: `Untuk melacak status pesanan secara live:<br>` +
+              `1. Klik tombol <strong>Pesanan</strong> di pojok kanan atas.<br>` +
+              `2. Masuk dengan <strong>Google</strong> yang sama saat checkout.<br>` +
+              `3. Status akan otomatis update real-time dari <em>Pending</em> hingga <em>Selesai</em>.<br><br>` +
+              `Punya Order ID? Ketik langsung di chat ini (contoh: <code>RPN-XXXX</code>).`,
+            actions: [
+              { type: 'orders', label: 'Buka Menu Pesanan' },
+              { type: 'wa', label: 'Bantuan Admin WA', message: 'Halo Admin RAPUNEO, saya ingin mengecek status pesanan saya.' }
+            ]
+          };
+        }
+
+        // 3. How to buy & payment methods
+        if (/(cara beli|cara order|cara pesan|bayar|pembayaran|qris|dana|ovo|gopay|transfer|bank|m-banking|mbanking|metode)/.test(lower)) {
+          return {
+            html: `Cara beli di <strong>RAPUNEO</strong> super gampang &amp; transparan:<br>` +
+              `<strong>Langkah 1:</strong> Pilih item di katalog &rarr; klik <strong>Detail &amp; Beli</strong> &rarr; isi Username Roblox &amp; jumlah.<br>` +
+              `<strong>Langkah 2:</strong> Pilih metode bayar: <strong>QRIS DANA Bisnis</strong>, DANA, GoPay, OVO, atau M-Banking.<br>` +
+              `<strong>Langkah 3:</strong> Scan/bayar sesuai nominal &rarr; klik <strong>Saya Sudah Bayar</strong> &rarr; kirim bukti ke WhatsApp Admin.<br><br>` +
+              `Setelah Admin mengirim item di Roblox, Admin konfirmasi <strong>Selesai</strong> dan kamu bisa memberi <strong>rating 1&ndash;5 bintang &amp; ulasan</strong>.`,
+            actions: [
+              { type: 'orders', label: 'Lacak Pesanan' },
+              { type: 'wa', label: 'Tanya Pembayaran ke WA', message: 'Halo Admin RAPUNEO, saya ingin bertanya tentang metode pembayaran.' }
+            ]
+          };
+        }
+
+        // 4. Trust, safety, live ratings & reviews
+        if (/(aman|legit|tipu|scam|trust|terpercaya|rating|ulasan|bintang|feedback|review|testi)/.test(lower)) {
+          const revCount = latestPublicReviews.length;
+          const avgRating = revCount > 0
+            ? (latestPublicReviews.reduce((sum, r) => sum + Math.max(1, Math.min(5, Math.round(Number(r.rating) || 0))), 0) / revCount).toFixed(1)
+            : null;
+          const ratingSummary = revCount > 0
+            ? `Rating toko live saat ini: <strong class="text-amber-300">${avgRating} / 5.0 &#9733;</strong> dari <strong>${revCount}</strong> ulasan pembeli asli!`
+            : `Belum ada ulasan publik yang tercatat saat ini, tetapi setiap transaksi yang selesai langsung dapat dinilai <strong>1&ndash;5 bintang</strong> oleh pembeli.`;
+          return {
+            html: `<strong>RAPUNEO</strong> mengutamakan transaksi aman &amp; transparan:<br>` +
+              `&bull; ${ratingSummary}<br>` +
+              `&bull; Harga &amp; grafik riwayat harga terbuka di setiap produk.<br>` +
+              `&bull; Status pesanan terlacak real-time dari <em>Pending</em> sampai <em>Selesai</em>.<br>` +
+              `&bull; Pembayaran resmi via <strong>QRIS DANA Bisnis</strong> &amp; konfirmasi langsung dengan Admin WA.`,
+            actions: [
+              { type: 'orders', label: 'Cek Pesanan Saya' },
+              { type: 'wa', label: 'Chat Admin WA', message: 'Halo Admin RAPUNEO, saya mau tanya-tanya dulu sebelum membeli.' }
+            ]
+          };
+        }
+
+        // 5. Store status (open/closed)
+        if (/(buka|tutup|online|offline|jam|operasional)/.test(lower)) {
+          return {
+            html: state.settings.storeOpen
+              ? `Toko <strong>RAPUNEO</strong> saat ini sedang <strong class="text-emerald-300">ONLINE (Buka)</strong>! Kamu bisa langsung checkout sekarang dan pesanan akan segera diproses.`
+              : `Toko <strong>RAPUNEO</strong> saat ini sedang <strong class="text-amber-300">TUTUP sementara</strong>. Kamu tetap bisa melihat katalog, grafik harga, atau kirim pesan ke Admin WA untuk menanyakan jadwal buka berikutnya.`,
+            actions: [
+              { type: 'wa', label: 'Hubungi Admin WA', message: 'Halo Admin RAPUNEO, kapan toko buka dan bisa proses item?' }
+            ]
+          };
+        }
+
+        // 6. Cheapest / recommendation intent
+        if (/(murah|termurah|paling murah|hemat|rekomendasi|rekomen|populer|laris|terbaik)/.test(lower)) {
+          const source = availableProducts.length > 0 ? availableProducts : products;
+          if (source.length === 0) {
+            return {
+              html: `Saat ini katalog produk belum tersedia. Silakan hubungi Admin WA untuk info restock terbaru.`,
+              actions: [{ type: 'wa', label: 'Tanya Restock ke WA', message: 'Halo Admin RAPUNEO, kapan restock item Roblox?' }]
+            };
+          }
+          const top = [...source].sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0)).slice(0, 3);
+          return {
+            html: `Ini rekomendasi item <strong>paling terjangkau</strong> yang siap dibeli sekarang:<br><br>${top.map(formatCsProductLine).join('<br>')}`,
+            actions: top.map((p) => ({ type: 'product', productId: p.id, label: `Beli ${p.name}` }))
+          };
+        }
+
+        // 7. Specific product / category token search
+        const stopWords = new Set(['yang', 'dan', 'atau', 'ada', 'apa', 'saja', 'berapa', 'harga', 'stok', 'stock', 'item', 'beli', 'jual', 'mau', 'cari', 'info', 'dong', 'nih', 'kak', 'min', 'admin', 'toko', 'rapuneo', 'roblox', 'untuk', 'bisa', 'tersedia', 'ready', 'cek', 'lihat']);
+        const tokens = lower.split(/[^a-z0-9]+/).filter((t) => t.length >= 2 && !stopWords.has(t));
+
+        if (tokens.length > 0 && products.length > 0) {
+          const scored = products.map((p) => {
+            const hay = `${p.name} ${p.category} ${p.description || ''}`.toLowerCase();
+            let score = 0;
+            tokens.forEach((tok) => {
+              if (p.name.toLowerCase().includes(tok)) score += 3;
+              else if (p.category.toLowerCase().includes(tok)) score += 2;
+              else if (hay.includes(tok)) score += 1;
+            });
+            return { product: p, score };
+          }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
+
+          if (scored.length > 0) {
+            const matched = scored.slice(0, 3).map((x) => x.product);
+            return {
+              html: `Saya menemukan <strong>${scored.length}</strong> item yang cocok:<br><br>${matched.map(formatCsProductLine).join('<br>')}<br><br>Klik tombol di bawah untuk lihat grafik harga &amp; checkout:`,
+              actions: matched.map((p) => ({ type: 'product', productId: p.id, label: `Lihat ${p.name}` }))
+            };
+          }
+        }
+
+        // 8. General catalog / stock / price overview
+        if (/(stok|stock|harga|katalog|daftar|list|ready|produk|game|item)/.test(lower)) {
+          if (products.length === 0) {
+            return {
+              html: `Katalog produk masih kosong saat ini. Hubungi Admin WA untuk menanyakan item yang kamu cari.`,
+              actions: [{ type: 'wa', label: 'Chat Admin WA', message: 'Halo Admin RAPUNEO, apakah item yang saya cari tersedia?' }]
+            };
+          }
+          const categories = [...new Set(products.map((p) => p.category).filter(Boolean))];
+          const sample = (availableProducts.length > 0 ? availableProducts : products).slice(0, 3);
+          return {
+            html: `Saat ini ada <strong>${availableProducts.length}</strong> dari <strong>${products.length}</strong> item yang ready di kategori: <strong>${escapeHTML(categories.join(', '))}</strong>.<br><br>Beberapa item pilihan:<br>${sample.map(formatCsProductLine).join('<br>')}<br><br>Ketik nama game atau item (contoh: <em>Blox Fruits</em> / <em>MM2</em>) untuk info spesifik.`,
+            actions: sample.map((p) => ({ type: 'product', productId: p.id, label: `Beli ${p.name}` }))
+          };
+        }
+
+        // 9. Human Admin / complaint / refund escalation
+        if (/(admin|cs|orang|manusia|wa|whatsapp|kontak|hubungi|komplain|error|gagal|refund|batal|masalah|bantuan|help)/.test(lower)) {
+          return {
+            html: `Siap! Untuk bantuan langsung dengan Admin manusia (konfirmasi bukti bayar, pengiriman item, atau kendala transaksi), silakan klik tombol di bawah untuk membuka <strong>WhatsApp Admin RAPUNEO</strong>:`,
+            actions: [
+              { type: 'wa', label: 'Hubungi Admin via WA', message: `Halo Admin RAPUNEO, saya butuh bantuan: ${text}` },
+              { type: 'orders', label: 'Cek Pesanan Saya' }
+            ]
+          };
+        }
+
+        // 10. Greetings
+        if (/^(halo|hai|hi|hello|hey|p|assalamualaikum|permisi|pagi|siang|sore|malam)\b/.test(lower)) {
+          return {
+            html: `Halo juga! Ada yang bisa <strong>NEO</strong> bantu hari ini? Kamu bisa ketik:<br>&bull; Nama game/item (contoh: <em>Blox Fruits</em>)<br>&bull; <em>Cara beli</em> atau <em>metode bayar</em><br>&bull; Order ID kamu (contoh: <code>RPN-XXXX</code>)`,
+            actions: [
+              { type: 'orders', label: 'Cek Pesanan Saya' },
+              { type: 'wa', label: 'Chat Admin WA', message: 'Halo Admin RAPUNEO, saya butuh bantuan.' }
+            ]
+          };
+        }
+
+        // 11. Graceful fallback with WA escalation
+        return {
+          html: `Maaf, saya belum sepenuhnya menangkap pertanyaan itu. Coba tanyakan tentang <strong>stok/harga item</strong>, <strong>cara bayar</strong>, <strong>rating toko</strong>, atau ketik <strong>Order ID</strong> (<code>RPN-XXXX</code>).<br><br>Kalau butuh jawaban lebih detail, langsung teruskan ke Admin WA ya:`,
+          actions: [
+            { type: 'wa', label: 'Tanyakan ke Admin WA', message: `Halo Admin RAPUNEO, saya mau tanya: ${text}` },
+            { type: 'orders', label: 'Cek Pesanan Saya' }
+          ]
+        };
+      }
+
+      function sendCsUserMessage(rawText) {
+        const clean = String(rawText || '').trim();
+        if (!clean) return;
+        appendCsMessage('user', clean);
+        if (csChatInput) csChatInput.value = '';
+        if (csReplyTimer) clearTimeout(csReplyTimer);
+        hideCsTyping();
+        showCsTyping();
+
+        csReplyTimer = setTimeout(() => {
+          hideCsTyping();
+          const reply = generateCsAiReply(clean);
+          appendCsMessage('ai', reply.html, reply.actions);
+          csReplyTimer = null;
+        }, 380);
+      }
+
+      function openCsPanel() {
+        if (!csChatPanel || !csFabBtn) return;
+        if (!csInitialized) {
+          renderCsWelcome();
+          csInitialized = true;
+        }
+        csChatPanel.classList.remove('hidden');
+        csFabBtn.setAttribute('aria-expanded', 'true');
+        setTimeout(() => csChatInput?.focus(), 60);
+      }
+
+      function closeCsPanel() {
+        if (!csChatPanel || !csFabBtn) return;
+        csChatPanel.classList.add('hidden');
+        csFabBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      if (csFabBtn && csChatPanel) {
+        csFabBtn.addEventListener('click', () => {
+          if (csChatPanel.classList.contains('hidden')) openCsPanel();
+          else closeCsPanel();
+        });
+      }
+
+      if (csCloseBtn) {
+        csCloseBtn.addEventListener('click', closeCsPanel);
+      }
+
+      if (csResetChatBtn) {
+        csResetChatBtn.addEventListener('click', () => {
+          if (csReplyTimer) {
+            clearTimeout(csReplyTimer);
+            csReplyTimer = null;
+          }
+          hideCsTyping();
+          renderCsWelcome();
+          showToast('Percakapan CS AI direset.', 'info');
+        });
+      }
+
+      if (csQuickChips) {
+        csQuickChips.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-cs-prompt]');
+          if (!btn) return;
+          sendCsUserMessage(btn.getAttribute('data-cs-prompt'));
+        });
+      }
+
+      if (csChatForm) {
+        csChatForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          sendCsUserMessage(csChatInput?.value || '');
+        });
+      }
+
+      if (csChatMessages) {
+        csChatMessages.addEventListener('click', (e) => {
+          const prodBtn = e.target.closest('[data-cs-open-product]');
+          if (prodBtn) {
+            const pid = prodBtn.getAttribute('data-cs-open-product');
+            if (window.innerWidth < 640) closeCsPanel();
+            if (pid) openProductModal(pid);
+            return;
+          }
+          const ordersBtn = e.target.closest('[data-cs-open-orders]');
+          if (ordersBtn) {
+            if (window.innerWidth < 640) closeCsPanel();
+            syncMyOrdersAuthUI();
+            openDialog(myOrdersModal);
+            return;
+          }
+          const waBtn = e.target.closest('[data-cs-wa]');
+          if (waBtn) {
+            const msg = waBtn.getAttribute('data-cs-wa') || 'Halo Admin RAPUNEO, saya butuh bantuan.';
+            window.open(buildCsWaUrl(msg), '_blank', 'noopener,noreferrer');
+          }
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && csChatPanel && !csChatPanel.classList.contains('hidden')) {
+          if (!document.querySelector('dialog[open]')) {
+            closeCsPanel();
+          }
+        }
       });
 
       // Boot Render (instant from cache/default) + Attach Real-Time Firestore Listeners
