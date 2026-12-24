@@ -1,0 +1,172 @@
+rules_version = '2';
+
+// =============================================================================
+// RAPUNEO Roblox Item Trading Store (store.btcm.my.id) — Firestore Rules
+// =============================================================================
+//
+// Assumed Data Model
+// ------------------
+// 1. /settings/store (singleton document; all other /settings/* IDs denied)
+//    - waNumber  : string  (required, matches ^62[0-9]{8,15}$)
+//    - qrisUrl   : string  (required, 1..500 chars, blocks javascript:/vbscript:)
+//    - storeOpen : bool    (required)
+//    - updatedAt : string  (required, <= 64 chars, ISO 8601 timestamp)
+//
+// 2. /products/{productId}
+//    - id          : string  (required, immutable, 1..64 chars, == productId on create)
+//    - name        : string  (required, 1..80 chars)
+//    - category    : string  (required, 1..50 chars)
+//    - price       : number  (required, 0..999999999)
+//    - stock       : number  (required, 0..99999)
+//    - description : string  (required, 0..280 chars)
+//    - createdAt   : number  (required, immutable, >= 0, epoch ms)
+//    - history     : list    (required, 1..20 entries of price history points)
+//
+// Access Matrix
+// -------------
+// Auth provider: Google Sign-In (google.com) ONLY for admin access.
+// Admin identity: danarasyah11@gmail.com with email_verified == true.
+//
+// Collection / Path       | get    | list   | create | update | delete
+// ------------------------|--------|--------|--------|--------|--------
+// /settings/store         | public | public | admin* | admin* | deny
+// /settings/{other}       | deny   | deny   | deny   | deny   | deny
+// /products/{productId}   | public | public | admin* | admin* | admin
+// /{document=**}          | deny   | deny   | deny   | deny   | deny
+//
+// (* subject to strict schema, type, size, and immutability validators)
+//
+// Note: Public read on /settings/store and /products/{productId} is intentional
+// for the unauthenticated storefront catalog and store status check. No secrets,
+// PII, or admin PINs are stored in either collection.
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------------
+    // Helper Functions — Authentication & Authorization
+    // -------------------------------------------------------------------------
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && ('email' in request.auth.token)
+        && ('email_verified' in request.auth.token)
+        && request.auth.token.email == 'danarasyah11@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    // -------------------------------------------------------------------------
+    // Helper Functions — Generic Validation
+    // -------------------------------------------------------------------------
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidQrisUrl(url) {
+      return url is string
+        && url.size() >= 1
+        && url.size() <= 500
+        && !url.lower().matches('^[ \t\n\r]*(javascript|vbscript):.*');
+    }
+
+    // -------------------------------------------------------------------------
+    // Domain Validators
+    // -------------------------------------------------------------------------
+
+    function isValidStoreSettings(data) {
+      let allowed = ['waNumber', 'qrisUrl', 'storeOpen', 'updatedAt'];
+      return hasOnlyAllowedFields(data, allowed)
+        && hasRequiredFields(data, allowed)
+        && data.waNumber is string
+        && data.waNumber.matches('^62[0-9]{8,15}$')
+        && isValidQrisUrl(data.qrisUrl)
+        && data.storeOpen is bool
+        && data.updatedAt is string
+        && data.updatedAt.size() <= 64;
+    }
+
+    function isValidProduct(data) {
+      let allowed = [
+        'id',
+        'name',
+        'category',
+        'price',
+        'stock',
+        'description',
+        'createdAt',
+        'history'
+      ];
+      return hasOnlyAllowedFields(data, allowed)
+        && hasRequiredFields(data, allowed)
+        && data.id is string
+        && data.id.size() >= 1
+        && data.id.size() <= 64
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.category is string
+        && data.category.size() >= 1
+        && data.category.size() <= 50
+        && data.price is number
+        && data.price >= 0
+        && data.price <= 999999999
+        && data.stock is number
+        && data.stock >= 0
+        && data.stock <= 99999
+        && data.description is string
+        && data.description.size() <= 280
+        && data.createdAt is number
+        && data.createdAt >= 0
+        && data.history is list
+        && data.history.size() >= 1
+        && data.history.size() <= 20;
+    }
+
+    // -------------------------------------------------------------------------
+    // Rules — Store Settings (singleton /settings/store only)
+    // -------------------------------------------------------------------------
+
+    match /settings/store {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidStoreSettings(request.resource.data);
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Rules — Product Catalog (/products/{productId})
+    // -------------------------------------------------------------------------
+
+    match /products/{productId} {
+      allow get, list: if true;
+      allow create: if isAdmin()
+        && isValidProduct(request.resource.data)
+        && request.resource.data.id == productId;
+      allow update: if isAdmin()
+        && isValidProduct(request.resource.data)
+        && areImmutableFieldsUnchanged(['id', 'createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Default Deny
+    // -------------------------------------------------------------------------
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

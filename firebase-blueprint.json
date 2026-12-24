@@ -1,0 +1,81 @@
+{
+  "entities": {
+    "StoreSettings": {
+      "title": "Store Settings",
+      "description": "Public storefront configuration for RAPUNEO Roblox Item Trading Store (WhatsApp contact, QRIS image path/URL, open/closed status).",
+      "type": "object",
+      "properties": {
+        "waNumber": {
+          "type": "string",
+          "description": "Store WhatsApp number in 62xxxxxxxx format (digits only)."
+        },
+        "qrisUrl": {
+          "type": "string",
+          "description": "Relative path (e.g. qris.png) or HTTPS URL to QRIS payment image."
+        },
+        "storeOpen": {
+          "type": "boolean",
+          "description": "Whether the store is currently open for checkout."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO 8601 timestamp of last settings update."
+        }
+      },
+      "required": ["waNumber", "qrisUrl", "storeOpen", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Roblox item or gamepass listed in the RAPUNEO catalog with price history points.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Immutable product ID matching the Firestore document ID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the Roblox item."
+        },
+        "category": {
+          "type": "string",
+          "description": "Roblox game category name (e.g. Blox Fruits, MM2)."
+        },
+        "price": {
+          "type": "number",
+          "description": "Current unit price in IDR."
+        },
+        "stock": {
+          "type": "number",
+          "description": "Available stock count."
+        },
+        "description": {
+          "type": "string",
+          "description": "Short item description and delivery notes."
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Unix epoch milliseconds when product was created."
+        },
+        "history": {
+          "type": "array",
+          "description": "Up to 20 price history points ({ t: string, p: number })."
+        }
+      },
+      "required": ["id", "name", "category", "price", "stock", "description", "createdAt", "history"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/settings/store": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Singleton public store settings document readable by all buyers and writable only by the verified store admin."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public catalog of Roblox items readable by all buyers and writable only by the verified store admin."
+    }
+  }
+}

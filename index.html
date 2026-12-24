@@ -708,9 +708,9 @@
   </dialog>
 
   <!-- ======================================================================= -->
-  <!-- MODAL 3: ADMIN PIN LOGIN                                                -->
+  <!-- MODAL 3: ADMIN GOOGLE SIGN-IN LOGIN                                     -->
   <!-- ======================================================================= -->
-  <dialog id="pinModal" closedby="any" aria-labelledby="pinModalTitle" style="--dialog-max-w: 24rem;">
+  <dialog id="pinModal" closedby="any" aria-labelledby="pinModalTitle" style="--dialog-max-w: 25rem;">
     <div id="pinModalCard" class="glass-modal rounded-3xl p-6">
       <div class="flex items-start justify-between gap-3 mb-4">
         <div class="flex items-center gap-2.5">
@@ -721,41 +721,45 @@
           </div>
           <div>
             <h1 id="pinModalTitle" class="text-base font-extrabold text-white">Akses Panel Admin</h1>
-            <p class="text-xs text-slate-400">Masukkan PIN keamanan toko</p>
+            <p class="text-xs text-slate-400">Login akun Google pemilik toko</p>
           </div>
         </div>
         <button type="button" data-close-dialog="pinModal"
           class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition"
-          aria-label="Tutup dialog PIN">
+          aria-label="Tutup dialog login Admin">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
           </svg>
         </button>
       </div>
 
-      <form id="pinLoginForm" novalidate class="space-y-4">
-        <div>
-          <label for="adminPinInput" class="block text-xs font-bold text-slate-300 mb-1.5">PIN Admin</label>
-          <div class="relative">
-            <input id="adminPinInput" name="admin_pin" type="password" inputmode="numeric" autocomplete="current-password" enterkeyhint="done" required
-              placeholder="Masukkan PIN..."
-              aria-describedby="pinErrorMsg"
-              class="w-full min-h-[46px] bg-slate-900 border border-slate-700 focus:border-indigo-500 rounded-xl pl-4 pr-11 py-2.5 text-center tracking-[0.35em] font-extrabold text-base text-white placeholder:tracking-normal placeholder:font-normal placeholder:text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/25" />
-            <button id="togglePinVisBtn" type="button" aria-pressed="false" aria-label="Tampilkan PIN"
-              class="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 flex items-center justify-center transition">
-              <svg id="pinEyeIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>
-              </svg>
-            </button>
-          </div>
-          <p id="pinErrorMsg" class="hidden text-xs font-semibold text-rose-400 mt-2 text-center" role="alert"></p>
-        </div>
+      <div class="space-y-4">
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed bg-slate-900/70 border border-slate-800 rounded-2xl p-3.5">
+          Seluruh perubahan produk, harga, stok, nomor WA, QRIS, dan status toko langsung tersimpan ke <strong class="text-emerald-400">Firebase Firestore</strong> dan otomatis sinkron real-time di semua browser pembeli.
+        </p>
 
-        <button type="submit"
-          class="w-full min-h-[46px] py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg shadow-indigo-600/25 transition">
-          Buka Panel Admin
+        <button id="googleAdminSignInBtn" type="button"
+          class="w-full min-h-[48px] py-3 px-4 rounded-2xl bg-white hover:bg-slate-100 active:bg-slate-200 text-slate-900 font-bold text-sm shadow-lg flex items-center justify-center gap-3 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46c-.28 1.5-1.12 2.77-2.39 3.62v3h3.87c2.26-2.08 3.58-5.15 3.58-8.83z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.28v3.1C3.25 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.28A7.21 7.21 0 0 1 4.9 12c0-.79.14-1.56.37-2.28v-3.1H1.28A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.28 5.38l3.99-3.1z"/>
+            <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0 7.31 0 3.25 2.7 1.28 6.62l3.99 3.1c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span id="googleAdminSignInLabel">Masuk Admin dengan Google</span>
         </button>
-      </form>
+
+        <p id="pinErrorMsg" class="hidden text-xs font-semibold text-rose-400 text-center bg-rose-500/10 border border-rose-500/25 rounded-xl p-2.5" role="alert"></p>
+
+        <p class="text-[11px] text-slate-400 text-center leading-relaxed">
+          Hanya akun Google pemilik toko (<span class="text-slate-300 font-semibold">danarasyah11@gmail.com</span>) yang diizinkan mengubah data toko.
+        </p>
+
+        <a id="standaloneSignInLink" href="#" target="_blank" rel="noopener noreferrer"
+          class="hidden w-full min-h-[40px] py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-semibold border border-slate-700 flex items-center justify-center gap-1.5 transition">
+          <span>Buka di Tab Browser Baru untuk Login</span>
+        </a>
+      </div>
     </div>
   </dialog>
 
@@ -774,14 +778,14 @@
           </div>
           <div class="min-w-0">
             <h1 id="adminModalTitle" class="text-base sm:text-lg font-extrabold text-white truncate">Panel Admin RAPUNEO</h1>
-            <p class="text-[11px] text-slate-400">Kelola produk, harga, pengaturan QRIS/WA &amp; backup data</p>
+            <p id="adminHeaderSub" class="text-[11px] text-emerald-400 truncate">Terhubung ke Cloud Firestore &bull; Sync Real-Time</p>
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <button id="lockAdminBtn" type="button"
             class="px-3 py-1.5 min-h-[36px] rounded-xl bg-slate-800/90 hover:bg-slate-700 text-xs font-semibold text-slate-300 hover:text-white border border-slate-700 transition"
-            title="Kunci sesi Admin">
-            Kunci
+            title="Keluar dari sesi Admin Google">
+            Keluar
           </button>
           <button type="button" data-close-dialog="adminModal"
             class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition"
@@ -955,31 +959,20 @@
             </div>
           </form>
 
-          <!-- Change Admin PIN Form -->
-          <form id="changePinForm" class="bg-slate-900/85 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3.5">
-            <h2 class="text-sm font-extrabold text-indigo-300">Keamanan &bull; Ubah PIN Admin</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label for="oldPinInput" class="block text-xs font-semibold text-slate-300 mb-1">PIN Saat Ini</label>
-                <input id="oldPinInput" type="password" inputmode="numeric" autocomplete="current-password" required placeholder="••••"
-                  class="w-full min-h-[42px] bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none" />
-              </div>
-              <div>
-                <label for="newPinInput" class="block text-xs font-semibold text-slate-300 mb-1">PIN Baru (Min 4 karakter)</label>
-                <input id="newPinInput" type="password" inputmode="numeric" autocomplete="new-password" required minlength="4" maxlength="16" placeholder="••••"
-                  class="w-full min-h-[42px] bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none" />
-              </div>
-              <div>
-                <label for="confirmNewPinInput" class="block text-xs font-semibold text-slate-300 mb-1">Ulangi PIN Baru</label>
-                <input id="confirmNewPinInput" type="password" inputmode="numeric" autocomplete="new-password" required minlength="4" maxlength="16" placeholder="••••"
-                  class="w-full min-h-[42px] bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none" />
-              </div>
+          <!-- Cloud Security Status Card -->
+          <div class="bg-slate-900/85 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h2 class="text-sm font-extrabold text-indigo-300">Keamanan &bull; Cloud Auth Aktif</h2>
+              <span id="adminCloudBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span>Google Sign-In</span>
+              </span>
             </div>
-            <button type="submit"
-              class="px-5 py-2.5 min-h-[42px] rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700 transition">
-              Perbarui PIN Admin
-            </button>
-          </form>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Login sebagai: <strong id="adminEmailLabel" class="text-white">danarasyah11@gmail.com</strong>.
+              Semua pengaturan toko dan katalog produk otomatis tersinkron ke <strong>Firebase Firestore</strong> (database: <code class="text-indigo-300">rapuneo-db</code>) sehingga pembeli di perangkat maupun browser mana pun langsung melihat versi terbaru.
+            </p>
+          </div>
         </div>
 
         <!-- ================= TAB 3: DATA & BACKUP ================= -->
@@ -987,9 +980,17 @@
           <div class="bg-slate-900/85 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3">
             <h2 class="text-sm font-extrabold text-indigo-300">Export &amp; Import Backup JSON</h2>
             <p class="text-xs text-slate-400 leading-relaxed">
-              Seluruh data produk, riwayat harga, dan pengaturan toko tersimpan di <code class="text-slate-300">localStorage</code> perangkat ini (<code class="text-indigo-300">rapuneo_state_v2</code>). Gunakan fitur Export JSON untuk mencadangkan atau memindahkan data ke perangkat lain.
+              Seluruh produk, riwayat harga, dan pengaturan toko disinkronkan secara real-time ke <strong class="text-emerald-400">Firebase Firestore</strong> (<code class="text-indigo-300">rapuneo-db</code>) dan di-cache di <code class="text-slate-300">localStorage</code> untuk pemuatan instan.
             </p>
             <div class="flex flex-wrap gap-3 pt-1">
+              <button id="pushLocalToCloudBtn" type="button"
+                class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/20 transition">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+                </svg>
+                <span>Upload Data Saat Ini ke Cloud</span>
+              </button>
+
               <button id="exportJsonBtn" type="button"
                 class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-600/20 transition">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1062,16 +1063,52 @@
   <!-- ======================================================================= -->
   <!-- APPLICATION JAVASCRIPT                                                  -->
   <!-- ======================================================================= -->
-  <script>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      collection,
+      onSnapshot,
+      setDoc,
+      deleteDoc,
+      writeBatch,
+      getDocs
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
     (() => {
       'use strict';
 
       /* ---------------------------------------------------------------------
-       * 1. CONSTANTS & INITIAL REALISTIC CATALOG DATA
+       * 1. CONSTANTS, FIREBASE CONFIG & INITIAL REALISTIC CATALOG DATA
        * ------------------------------------------------------------------- */
       const STORAGE_KEY = 'rapuneo_state_v2';
       const SCHEMA_VERSION = 2;
       const MAX_HISTORY_POINTS = 20;
+      const ADMIN_EMAIL = 'danarasyah11@gmail.com';
+
+      const FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyDrcT62qAglsSrJhVNURVpmWzjxBaO0c1Y',
+        appId: '1:682299508956:web:783592790aa17e2c2a8c19',
+        authDomain: 'vivid-magpie-w4flp.firebaseapp.com',
+        messagingSenderId: '682299508956',
+        projectId: 'vivid-magpie-w4flp',
+        storageBucket: 'vivid-magpie-w4flp.firebasestorage.app',
+        firestoreDatabaseId: 'rapuneo-db'
+      };
+
+      const firebaseApp = initializeApp(FIREBASE_CONFIG);
+      const auth = getAuth(firebaseApp);
+      const db = getFirestore(firebaseApp, FIREBASE_CONFIG.firestoreDatabaseId);
+      const googleProvider = new GoogleAuthProvider();
+      googleProvider.setCustomParameters({ prompt: 'select_account' });
 
       const DEFAULT_CATEGORIES_ORDER = [
         'Blox Fruits',
@@ -2436,14 +2473,225 @@
       });
 
       /* ---------------------------------------------------------------------
-       * 10. ADMIN PANEL (PIN AUTH + 3 TABS: PRODUK, PENGATURAN, BACKUP)
+       * 10. CLOUD FIRESTORE SYNC & ADMIN PANEL (GOOGLE SIGN-IN + 3 TABS)
        * ------------------------------------------------------------------- */
       const pinModal = document.getElementById('pinModal');
-      const pinModalCard = document.getElementById('pinModalCard');
-      const adminPinInput = document.getElementById('adminPinInput');
       const pinErrorMsg = document.getElementById('pinErrorMsg');
-      const togglePinVisBtn = document.getElementById('togglePinVisBtn');
+      const googleAdminSignInBtn = document.getElementById('googleAdminSignInBtn');
+      const googleAdminSignInLabel = document.getElementById('googleAdminSignInLabel');
+      const standaloneSignInLink = document.getElementById('standaloneSignInLink');
       const adminModal = document.getElementById('adminModal');
+      const adminHeaderSub = document.getElementById('adminHeaderSub');
+      const adminEmailLabel = document.getElementById('adminEmailLabel');
+
+      let currentUser = null;
+      let cloudSettingsLoaded = false;
+      let cloudProductsLoaded = false;
+
+      function isAuthorizedAdmin(user) {
+        return Boolean(
+          user &&
+          user.email &&
+          user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase() &&
+          user.emailVerified === true
+        );
+      }
+
+      function handleFirestoreError(error, operationType, path) {
+        const u = auth.currentUser;
+        const errInfo = {
+          error: error instanceof Error ? error.message : String(error),
+          operationType,
+          path,
+          authInfo: {
+            userId: u ? u.uid : null,
+            email: u ? u.email : null,
+            emailVerified: u ? u.emailVerified : null,
+            isAnonymous: u ? u.isAnonymous : null,
+            providerInfo: u && u.providerData ? u.providerData.map((p) => ({ providerId: p.providerId, email: p.email })) : []
+          }
+        };
+        console.error('Firestore Error:', JSON.stringify(errInfo));
+        return errInfo;
+      }
+
+      function buildSettingsPayload(s) {
+        return {
+          waNumber: normalizeWaNumber(s.waNumber || '6281234567890'),
+          qrisUrl: sanitizeImageUrl(s.qrisUrl || 'qris.png'),
+          storeOpen: Boolean(s.storeOpen),
+          updatedAt: new Date().toISOString()
+        };
+      }
+
+      function buildProductPayload(p) {
+        const safeId = sanitizeText(p.id, 64);
+        const safePrice = Math.max(0, Math.min(999999999, Math.round(Number(p.price) || 0)));
+        const safeStock = Math.max(0, Math.min(99999, Math.round(Number(p.stock) || 0)));
+        const safeName = sanitizeText(p.name, 80);
+        const safeCat = sanitizeText(p.category, 50);
+        const safeDesc = sanitizeText(p.description || '', 280);
+        const safeCreated = Math.max(0, Math.round(Number(p.createdAt) || Date.now()));
+        let safeHist = Array.isArray(p.history)
+          ? p.history
+              .filter((h) => h && typeof h === 'object' && Number.isFinite(Number(h.p)))
+              .map((h) => ({
+                t: sanitizeText(h.t || 'Riwayat', 28),
+                p: Math.max(0, Math.min(999999999, Math.round(Number(h.p) || 0)))
+              }))
+              .slice(-MAX_HISTORY_POINTS)
+          : [];
+        if (safeHist.length === 0) {
+          safeHist = [{ t: 'Awal', p: safePrice }];
+        }
+        return {
+          id: safeId,
+          name: safeName,
+          category: safeCat,
+          price: safePrice,
+          stock: safeStock,
+          description: safeDesc,
+          createdAt: safeCreated,
+          history: safeHist
+        };
+      }
+
+      async function cloudSaveSettings(settingsObj) {
+        const payload = buildSettingsPayload(settingsObj);
+        try {
+          await setDoc(doc(db, 'settings', 'store'), payload);
+          return true;
+        } catch (err) {
+          handleFirestoreError(err, 'write', 'settings/store');
+          showToast('Gagal menyimpan pengaturan ke Cloud Firestore.', 'error');
+          return false;
+        }
+      }
+
+      async function cloudSaveProduct(prodObj) {
+        const payload = buildProductPayload(prodObj);
+        try {
+          await setDoc(doc(db, 'products', payload.id), payload);
+          return true;
+        } catch (err) {
+          handleFirestoreError(err, 'write', `products/${payload.id}`);
+          showToast(`Gagal menyimpan "${payload.name}" ke Cloud Firestore.`, 'error');
+          return false;
+        }
+      }
+
+      async function cloudDeleteProduct(prodId) {
+        try {
+          await deleteDoc(doc(db, 'products', prodId));
+          return true;
+        } catch (err) {
+          handleFirestoreError(err, 'delete', `products/${prodId}`);
+          showToast('Gagal menghapus produk dari Cloud Firestore.', 'error');
+          return false;
+        }
+      }
+
+      async function cloudReplaceAllData(targetState) {
+        const path = 'products+settings/store';
+        try {
+          // 1. Delete existing cloud products that aren't in targetState
+          const existingSnap = await getDocs(collection(db, 'products'));
+          const nextIds = new Set(targetState.products.map((p) => sanitizeText(p.id, 64)));
+          const batch = writeBatch(db);
+
+          existingSnap.forEach((docSnap) => {
+            if (!nextIds.has(docSnap.id)) {
+              batch.delete(doc(db, 'products', docSnap.id));
+            }
+          });
+
+          // 2. Write settings/store
+          batch.set(doc(db, 'settings', 'store'), buildSettingsPayload(targetState.settings));
+
+          // 3. Write all products
+          targetState.products.forEach((p) => {
+            const payload = buildProductPayload(p);
+            batch.set(doc(db, 'products', payload.id), payload);
+          });
+
+          await batch.commit();
+          return true;
+        } catch (err) {
+          handleFirestoreError(err, 'write', path);
+          showToast('Gagal sinkronisasi massal ke Cloud Firestore.', 'error');
+          return false;
+        }
+      }
+
+      function attachPublicRealtimeListeners() {
+        // 1. Real-time public Store Settings listener
+        onSnapshot(
+          doc(db, 'settings', 'store'),
+          (snap) => {
+            cloudSettingsLoaded = true;
+            if (!snap.exists()) return;
+            const data = snap.data();
+            if (!data || typeof data !== 'object') return;
+            const wa = normalizeWaNumber(data.waNumber || state.settings.waNumber);
+            if (/^62\d{8,15}$/.test(wa)) {
+              state.settings.waNumber = wa;
+            }
+            if (typeof data.qrisUrl === 'string' && data.qrisUrl.trim()) {
+              state.settings.qrisUrl = sanitizeImageUrl(data.qrisUrl);
+            }
+            if (typeof data.storeOpen === 'boolean') {
+              state.settings.storeOpen = data.storeOpen;
+            }
+            persistState();
+            renderStoreStatusUI();
+            if (selectedProduct && buyModal.open) {
+              syncQuantityAndTotal({ commitInput: false });
+            }
+            if (adminModal.open && activeAdminTab === 'settings') {
+              populateAdminSettingsFields();
+            }
+          },
+          (err) => {
+            handleFirestoreError(err, 'get', 'settings/store');
+          }
+        );
+
+        // 2. Real-time public Products Catalog listener
+        onSnapshot(
+          collection(db, 'products'),
+          (snap) => {
+            cloudProductsLoaded = true;
+            if (snap.empty) {
+              // Keep local/default catalog visible until admin seeds cloud data
+              return;
+            }
+            const cloudProducts = [];
+            snap.forEach((docSnap) => {
+              const raw = docSnap.data();
+              const normalized = normalizeProduct({ ...raw, id: docSnap.id });
+              if (normalized) cloudProducts.push(normalized);
+            });
+            if (cloudProducts.length > 0) {
+              state.products = cloudProducts;
+              persistState();
+              renderCatalog();
+              if (adminModal.open) {
+                renderAdminDashboard();
+              }
+              if (selectedProduct && buyModal.open) {
+                const updated = state.products.find((p) => p.id === selectedProduct.id);
+                if (updated) {
+                  selectedProduct = updated;
+                  syncQuantityAndTotal({ commitInput: false });
+                }
+              }
+            }
+          },
+          (err) => {
+            handleFirestoreError(err, 'list', 'products');
+          }
+        );
+      }
 
       function switchAdminTab(tabName) {
         activeAdminTab = tabName;
@@ -2484,7 +2732,6 @@
       }
 
       function renderAdminDashboard() {
-        // Update metrics
         const totalProd = state.products.length;
         const totalUnits = state.products.reduce((acc, p) => acc + (Number(p.stock) || 0), 0);
         const outUnits = state.products.filter((p) => (Number(p.stock) || 0) <= 0).length;
@@ -2493,7 +2740,6 @@
         document.getElementById('statTotalStock').textContent = String(totalUnits);
         document.getElementById('statOutStock').textContent = String(outUnits);
 
-        // Render product list with admin search filter
         const q = (document.getElementById('adminSearchInput').value || '').trim().toLowerCase();
         const listEl = document.getElementById('adminProductList');
 
@@ -2543,66 +2789,138 @@
         }).join('');
       }
 
+      async function maybeAutoSeedCloudOnFirstAdminLogin() {
+        try {
+          const [settingsSnap, prodSnap] = await Promise.all([
+            getDocs(collection(db, 'settings')),
+            getDocs(collection(db, 'products'))
+          ]);
+          const needsSettings = settingsSnap.empty;
+          const needsProducts = prodSnap.empty;
+          if (!needsSettings && !needsProducts) return;
+
+          const batch = writeBatch(db);
+          if (needsSettings) {
+            batch.set(doc(db, 'settings', 'store'), buildSettingsPayload(state.settings));
+          }
+          if (needsProducts) {
+            state.products.forEach((p) => {
+              const payload = buildProductPayload(p);
+              batch.set(doc(db, 'products', payload.id), payload);
+            });
+          }
+          await batch.commit();
+          showToast('Data awal toko otomatis disinkronkan ke Cloud Firestore!', 'success');
+        } catch (err) {
+          handleFirestoreError(err, 'write', 'auto-seed');
+        }
+      }
+
       function openAdminPanel() {
         resetAdminProductForm();
         populateAdminSettingsFields();
         renderAdminDashboard();
+        if (currentUser && currentUser.email) {
+          adminEmailLabel.textContent = currentUser.email;
+          adminHeaderSub.textContent = `Cloud Sync Aktif \u2022 ${currentUser.email}`;
+        }
         switchAdminTab(activeAdminTab);
         openDialog(adminModal);
       }
 
-      // Open Admin Trigger (Checks session unlock or opens PIN modal)
+      onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        if (isAuthorizedAdmin(user)) {
+          adminUnlocked = true;
+          if (adminEmailLabel) adminEmailLabel.textContent = user.email;
+          if (adminHeaderSub) adminHeaderSub.textContent = `Cloud Sync Aktif \u2022 ${user.email}`;
+        } else {
+          adminUnlocked = false;
+        }
+      });
+
+      // Open Admin Trigger (Opens Google Sign-In modal or Panel directly if authorized)
       document.getElementById('openAdminBtn').addEventListener('click', () => {
-        if (adminUnlocked) {
+        if (adminUnlocked && isAuthorizedAdmin(auth.currentUser)) {
           openAdminPanel();
           return;
         }
-        adminPinInput.value = '';
-        adminPinInput.type = 'password';
-        togglePinVisBtn.setAttribute('aria-pressed', 'false');
         pinErrorMsg.classList.add('hidden');
+        standaloneSignInLink.classList.add('hidden');
+
+        // Prepare standalone browser fallback link (also normalizes 127.0.0.1 -> localhost)
+        const standaloneUrl = new URL(window.location.href);
+        if (standaloneUrl.hostname === '127.0.0.1') {
+          standaloneUrl.hostname = 'localhost';
+        }
+        standaloneSignInLink.href = standaloneUrl.toString();
+        if (window.self !== window.top) {
+          standaloneSignInLink.classList.remove('hidden');
+        }
+
         openDialog(pinModal);
-        setTimeout(() => adminPinInput.focus(), 40);
       });
 
-      // Toggle PIN Visibility
-      togglePinVisBtn.addEventListener('click', () => {
-        const isHidden = adminPinInput.type === 'password';
-        adminPinInput.type = isHidden ? 'text' : 'password';
-        togglePinVisBtn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
-      });
-
-      adminPinInput.addEventListener('input', () => {
+      // Google Sign-In Handler
+      googleAdminSignInBtn.addEventListener('click', async () => {
         pinErrorMsg.classList.add('hidden');
-      });
+        if (window.location.hostname === '127.0.0.1') {
+          const nextUrl = new URL(window.location.href);
+          nextUrl.hostname = 'localhost';
+          window.location.replace(nextUrl.toString());
+          return;
+        }
 
-      // Submit PIN Login
-      document.getElementById('pinLoginForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const entered = adminPinInput.value.trim();
-        if (entered === state.settings.adminPin) {
+        googleAdminSignInBtn.disabled = true;
+        googleAdminSignInLabel.textContent = 'Menghubungkan ke Google...';
+
+        try {
+          const cred = await signInWithPopup(auth, googleProvider);
+          const user = cred.user;
+          if (!isAuthorizedAdmin(user)) {
+            await signOut(auth);
+            adminUnlocked = false;
+            pinErrorMsg.textContent = `Akun ${user?.email || 'ini'} bukan pemilik toko (${ADMIN_EMAIL}). Silakan login memakai akun pemilik.`;
+            pinErrorMsg.classList.remove('hidden');
+            return;
+          }
+
           adminUnlocked = true;
           closeDialog(pinModal);
           openAdminPanel();
-          showToast('Berhasil masuk ke Panel Admin.', 'success');
-        } else {
-          pinErrorMsg.textContent = 'PIN Admin tidak sesuai. Silakan coba lagi.';
+          showToast(`Berhasil login Admin (${user.email}).`, 'success');
+          await maybeAutoSeedCloudOnFirstAdminLogin();
+        } catch (err) {
+          const code = err && err.code ? String(err.code) : '';
+          if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+            pinErrorMsg.textContent = 'Popup login ditutup sebelum selesai.';
+          } else if (code === 'auth/popup-blocked') {
+            pinErrorMsg.textContent = 'Popup diblokir browser. Izinkan popup atau buka di tab baru.';
+            standaloneSignInLink.classList.remove('hidden');
+          } else if (code === 'auth/unauthorized-domain') {
+            pinErrorMsg.textContent = `Domain "${window.location.hostname}" belum terdaftar di Firebase Auth.`;
+            standaloneSignInLink.classList.remove('hidden');
+          } else {
+            pinErrorMsg.textContent = 'Gagal login Google: ' + (err?.message || 'Coba lagi.');
+          }
           pinErrorMsg.classList.remove('hidden');
-          pinModalCard.classList.remove('animate-shake');
-          void pinModalCard.offsetWidth;
-          pinModalCard.classList.add('animate-shake');
-          adminPinInput.select();
+        } finally {
+          googleAdminSignInBtn.disabled = false;
+          googleAdminSignInLabel.textContent = 'Masuk Admin dengan Google';
         }
       });
 
-      // Lock Admin Session
-      document.getElementById('lockAdminBtn').addEventListener('click', () => {
+      // Sign Out Admin Session
+      document.getElementById('lockAdminBtn').addEventListener('click', async () => {
+        try {
+          await signOut(auth);
+        } catch (_e) { /* ignore */ }
         adminUnlocked = false;
         closeDialog(adminModal);
-        showToast('Sesi Panel Admin telah dikunci.', 'info');
+        showToast('Sesi Admin telah keluar.', 'info');
       });
 
-      /* ----- TAB 1: PRODUK CRUD ----- */
+      /* ----- TAB 1: PRODUK CRUD (Firestore Real-Time) ----- */
       function resetAdminProductForm() {
         document.getElementById('editProdId').value = '';
         document.getElementById('prodName').value = '';
@@ -2626,7 +2944,7 @@
         renderAdminDashboard();
       });
 
-      document.getElementById('adminProductForm').addEventListener('submit', (e) => {
+      document.getElementById('adminProductForm').addEventListener('submit', async (e) => {
         e.preventDefault();
 
         const editId = document.getElementById('editProdId').value.trim();
@@ -2645,7 +2963,12 @@
           return;
         }
 
+        const saveBtn = document.getElementById('saveProdSubmitBtn');
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Menyimpan ke Cloud...';
+
         const pointLabel = formatHistoryLabel();
+        let targetProduct = null;
 
         if (editId) {
           const idx = state.products.findIndex((p) => p.id === editId);
@@ -2655,7 +2978,7 @@
             if (existing.price !== price) {
               hist.push({ t: pointLabel, p: price });
             }
-            state.products[idx] = {
+            targetProduct = {
               ...existing,
               name,
               category,
@@ -2664,10 +2987,18 @@
               description,
               history: hist.slice(-MAX_HISTORY_POINTS)
             };
-            showToast(`Produk "${name}" berhasil diperbarui.`, 'success');
+            const ok = await cloudSaveProduct(targetProduct);
+            if (ok) {
+              state.products[idx] = targetProduct;
+              persistState();
+              resetAdminProductForm();
+              renderAdminDashboard();
+              renderCatalog();
+              showToast(`Produk "${name}" berhasil disimpan & disinkronkan!`, 'success');
+            }
           }
         } else {
-          const newProd = {
+          targetProduct = {
             id: 'rpn-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
             name,
             category,
@@ -2677,14 +3008,19 @@
             createdAt: Date.now(),
             history: [{ t: pointLabel, p: price }]
           };
-          state.products.unshift(newProd);
-          showToast(`Produk "${name}" ditambahkan ke katalog.`, 'success');
+          const ok = await cloudSaveProduct(targetProduct);
+          if (ok) {
+            state.products.unshift(targetProduct);
+            persistState();
+            resetAdminProductForm();
+            renderAdminDashboard();
+            renderCatalog();
+            showToast(`Produk "${name}" ditambahkan ke Cloud!`, 'success');
+          }
         }
 
-        persistState();
-        resetAdminProductForm();
-        renderAdminDashboard();
-        renderCatalog();
+        saveBtn.disabled = false;
+        saveBtn.textContent = document.getElementById('editProdId').value ? 'Simpan Perubahan' : 'Simpan Produk';
       });
 
       // Delegated Edit & Delete actions inside Admin Product List
@@ -2721,10 +3057,12 @@
 
           askConfirmation({
             title: 'Hapus Produk?',
-            message: `Produk "${prod.name}" (${prod.category}) beserta seluruh riwayat harganya akan dihapus permanen.`,
+            message: `Produk "${prod.name}" (${prod.category}) akan dihapus permanen dari Cloud Firestore & semua browser pembeli.`,
             confirmLabel: 'Ya, Hapus Produk',
             danger: true,
-            onConfirm: () => {
+            onConfirm: async () => {
+              const ok = await cloudDeleteProduct(id);
+              if (!ok) return;
               state.products = state.products.filter((p) => p.id !== id);
               if (document.getElementById('editProdId').value === id) {
                 resetAdminProductForm();
@@ -2732,13 +3070,13 @@
               persistState();
               renderAdminDashboard();
               renderCatalog();
-              showToast(`Produk "${prod.name}" telah dihapus.`, 'info');
+              showToast(`Produk "${prod.name}" telah dihapus dari Cloud.`, 'info');
             }
           });
         }
       });
 
-      /* ----- TAB 2: PENGATURAN TOKO & PIN ----- */
+      /* ----- TAB 2: PENGATURAN TOKO (Firestore Real-Time) ----- */
       document.getElementById('previewQrisSettingBtn').addEventListener('click', () => {
         const statusBox = document.getElementById('adminQrisCheckStatus');
         const url = sanitizeImageUrl(document.getElementById('settingQrisInput').value);
@@ -2754,12 +3092,12 @@
         };
         probe.onerror = () => {
           statusBox.className = 'mt-2.5 p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-xs text-amber-200';
-          statusBox.textContent = `File "${url}" belum ditemukan. Pastikan file sudah diupload ke repositori (misal qris.png) atau gunakan URL gambar yang valid. Sistem otomatis menampilkan placeholder aman sementara waktu.`;
+          statusBox.textContent = `File "${url}" belum ditemukan. Pastikan file sudah diupload ke repositori (misal qris.png) atau gunakan URL gambar yang valid.`;
         };
         probe.src = url;
       });
 
-      document.getElementById('storeSettingsForm').addEventListener('submit', (e) => {
+      document.getElementById('storeSettingsForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const normalizedWa = normalizeWaNumber(document.getElementById('settingWaInput').value);
         if (!/^62\d{8,15}$/.test(normalizedWa)) {
@@ -2771,52 +3109,51 @@
         const qrisUrl = sanitizeImageUrl(document.getElementById('settingQrisInput').value);
         const isOpen = document.getElementById('statusOpenRadio').checked;
 
-        state.settings.waNumber = normalizedWa;
-        state.settings.qrisUrl = qrisUrl;
-        state.settings.storeOpen = isOpen;
+        const nextSettings = {
+          ...state.settings,
+          waNumber: normalizedWa,
+          qrisUrl,
+          storeOpen: isOpen
+        };
 
+        const ok = await cloudSaveSettings(nextSettings);
+        if (!ok) return;
+
+        state.settings = nextSettings;
         document.getElementById('settingWaInput').value = normalizedWa;
         document.getElementById('settingQrisInput').value = qrisUrl;
 
         persistState();
         renderStoreStatusUI();
-        showToast('Pengaturan toko berhasil diperbarui.', 'success');
+        showToast('Pengaturan toko tersimpan ke Cloud & aktif di semua browser!', 'success');
       });
 
-      document.getElementById('changePinForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const oldPin = document.getElementById('oldPinInput').value.trim();
-        const newPin = sanitizeText(document.getElementById('newPinInput').value, 16);
-        const confirmPin = sanitizeText(document.getElementById('confirmNewPinInput').value, 16);
-
-        if (oldPin !== state.settings.adminPin) {
-          showToast('PIN saat ini tidak sesuai.', 'error');
-          return;
-        }
-        if (newPin.length < 4) {
-          showToast('PIN baru minimal terdiri dari 4 karakter/angka.', 'error');
-          return;
-        }
-        if (newPin !== confirmPin) {
-          showToast('Konfirmasi PIN baru tidak cocok.', 'error');
-          return;
-        }
-
-        state.settings.adminPin = newPin;
-        persistState();
-
-        document.getElementById('oldPinInput').value = '';
-        document.getElementById('newPinInput').value = '';
-        document.getElementById('confirmNewPinInput').value = '';
-        showToast('PIN Admin berhasil diperbarui.', 'success');
+      /* ----- TAB 3: DATA & BACKUP (Push to Cloud, Export, Import, Reset) ----- */
+      document.getElementById('pushLocalToCloudBtn').addEventListener('click', () => {
+        askConfirmation({
+          title: 'Upload Data Saat Ini ke Cloud?',
+          message: `Seluruh pengaturan toko dan ${state.products.length} produk yang sedang tampil di perangkat ini akan disinkronkan ke Cloud Firestore dan menjadi tampilan bagi semua pembeli.`,
+          confirmLabel: 'Ya, Upload ke Cloud',
+          danger: false,
+          onConfirm: async () => {
+            const ok = await cloudReplaceAllData(state);
+            if (ok) {
+              persistState();
+              showToast('Semua data & pengaturan berhasil di-upload ke Cloud Firestore!', 'success');
+            }
+          }
+        });
       });
 
-      /* ----- TAB 3: DATA & BACKUP (Export, Import, Reset) ----- */
       document.getElementById('exportJsonBtn').addEventListener('click', () => {
         const exportPayload = {
           version: SCHEMA_VERSION,
           exportedAt: new Date().toISOString(),
-          settings: state.settings,
+          settings: {
+            waNumber: state.settings.waNumber,
+            qrisUrl: state.settings.qrisUrl,
+            storeOpen: state.settings.storeOpen
+          },
           products: state.products
         };
         const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
@@ -2849,18 +3186,20 @@
             const normalized = normalizeStateObject(parsed);
 
             askConfirmation({
-              title: 'Import Data Backup?',
-              message: `Ditemukan ${normalized.products.length} produk di file "${file.name}". Data katalog & pengaturan saat ini akan digantikan oleh data dari file backup.`,
-              confirmLabel: 'Ya, Import Sekarang',
+              title: 'Import Data Backup ke Cloud?',
+              message: `Ditemukan ${normalized.products.length} produk di file "${file.name}". Data Cloud Firestore & semua browser pembeli akan digantikan oleh data dari file backup ini.`,
+              confirmLabel: 'Ya, Import ke Cloud',
               danger: false,
-              onConfirm: () => {
+              onConfirm: async () => {
+                const ok = await cloudReplaceAllData(normalized);
+                if (!ok) return;
                 state = normalized;
                 persistState();
                 renderStoreStatusUI();
                 populateAdminSettingsFields();
                 renderAdminDashboard();
                 renderCatalog();
-                showToast(`Berhasil mengimpor ${state.products.length} produk dari backup.`, 'success');
+                showToast(`Berhasil mengimpor ${state.products.length} produk ke Cloud!`, 'success');
               }
             });
           } catch (_err) {
@@ -2874,12 +3213,15 @@
 
       document.getElementById('resetDefaultDataBtn').addEventListener('click', () => {
         askConfirmation({
-          title: 'Reset ke Data Default?',
-          message: 'Seluruh perubahan produk, riwayat harga, nomor WA, dan PIN Admin akan dikembalikan ke pengaturan awal RAPUNEO (PIN: 1234).',
-          confirmLabel: 'Ya, Reset Data',
+          title: 'Reset Data Cloud ke Default?',
+          message: 'Seluruh produk, riwayat harga, dan pengaturan toko di Cloud Firestore akan dikembalikan ke data bawaan awal RAPUNEO.',
+          confirmLabel: 'Ya, Reset Data Cloud',
           danger: true,
-          onConfirm: () => {
-            state = createDefaultState();
+          onConfirm: async () => {
+            const defaults = createDefaultState();
+            const ok = await cloudReplaceAllData(defaults);
+            if (!ok) return;
+            state = defaults;
             activeCategory = 'ALL';
             searchQuery = '';
             document.getElementById('searchInput').value = '';
@@ -2889,7 +3231,7 @@
             renderStoreStatusUI();
             renderAdminDashboard();
             renderCatalog();
-            showToast('Data toko berhasil direset ke bawaan awal.', 'info');
+            showToast('Data Cloud toko berhasil direset ke bawaan awal.', 'info');
           }
         });
       });
@@ -2938,9 +3280,10 @@
         openProductModal(btn.getAttribute('data-open-product'));
       });
 
-      // Boot Render
+      // Boot Render (instant from cache/default) + Attach Real-Time Firestore Listeners
       renderStoreStatusUI();
       renderCatalog();
+      attachPublicRealtimeListeners();
     })();
   </script>
 </body>
