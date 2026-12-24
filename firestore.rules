@@ -22,6 +22,7 @@ rules_version = '2';
 //    - imageUrl    : string  (optional, <= 200000 chars; empty, https://, safe relative path, or data:image/(png|jpeg|jpg|webp|gif);base64,...)
 //    - createdAt   : number  (required, immutable, >= 0, epoch ms)
 //    - history     : list    (required, 1..20 entries of price history points)
+//    - lastOrderId : string  (optional, <= 24 chars, empty or matches ^RPN-[A-Z0-9]{6,12}$; updated atomically on buyer stock decrement)
 //
 // 3. /orders/{orderId}
 //    - orderId        : string  (required, immutable, == orderId, matches ^RPN-[A-Z0-9]{6,12}$)
@@ -60,7 +61,7 @@ rules_version = '2';
 // ------------------------|-------------|-------------|--------|--------------|--------
 // /settings/store         | public      | deny        | admin* | admin*       | deny
 // /settings/{other}       | deny        | deny        | deny   | deny         | deny
-// /products/{productId}   | public      | public      | admin* | admin*       | admin
+// /products/{productId}   | public      | public      | admin* | admin/buyer* | admin
 // /orders/{orderId}       | admin/owner | admin/owner | buyer* | admin/buyer* | admin
 // /reviews/{orderId}      | public      | public      | buyer* | deny         | admin
 // /{document=**}          | deny        | deny        | deny   | deny         | deny
@@ -71,7 +72,9 @@ rules_version = '2';
 // /reviews/{orderId} is intentional for the unauthenticated storefront catalog,
 // store status, and verified reviews (no email, payment info, or order totals).
 // Orders require authentication and are readable/modifiable only by the owning
-// buyer or the admin.
+// buyer or the admin. Authenticated buyers may update only `stock` and
+// `lastOrderId` on /products/{productId} inside the same atomic transaction or
+// batch that creates a new valid pending_payment /orders/{orderId} document.
 // =============================================================================
 
 service cloud.firestore {
@@ -93,6 +96,17 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider == 'google.com'
         && request.auth.token.email == 'danarasyah11@gmail.com'
         && request.auth.token.email_verified == true;
+    }
+
+    function hasVerifiedEmail() {
+      return isAuthenticated()
+        && ('email_verified' in request.auth.token)
+        && request.auth.token.email_verified == true;
+    }
+
+    function isStoreOpen() {
+      return !exists(/databases/$(database)/documents/settings/store)
+        || get(/databases/$(database)/documents/settings/store).data.storeOpen == true;
     }
 
     // -------------------------------------------------------------------------
@@ -156,6 +170,12 @@ service cloud.firestore {
         && data.updatedAt.size() <= 64;
     }
 
+    function isValidLastOrderId(id) {
+      return id is string
+        && id.size() <= 24
+        && (id == '' || id.matches('^RPN-[A-Z0-9]{6,12}$'));
+    }
+
     function isValidProduct(data) {
       let required = [
         'id',
@@ -176,7 +196,8 @@ service cloud.firestore {
         'description',
         'imageUrl',
         'createdAt',
-        'history'
+        'history',
+        'lastOrderId'
       ];
       return hasOnlyAllowedFields(data, allowed)
         && hasRequiredFields(data, required)
@@ -202,7 +223,34 @@ service cloud.firestore {
         && data.createdAt >= 0
         && data.history is list
         && data.history.size() >= 1
-        && data.history.size() <= 20;
+        && data.history.size() <= 20
+        && (!('lastOrderId' in data) || isValidLastOrderId(data.lastOrderId));
+    }
+
+    function matchesNewOrderStockDecrement(productId, orderId) {
+      let orderAfter = getAfter(/databases/$(database)/documents/orders/$(orderId)).data;
+      return orderAfter.buyerUid == request.auth.uid
+        && orderAfter.productId == productId
+        && orderAfter.status == 'pending_payment'
+        && orderAfter.qty is int
+        && orderAfter.qty >= 1
+        && request.resource.data.stock is number
+        && request.resource.data.stock >= 0
+        && request.resource.data.stock == resource.data.stock - orderAfter.qty;
+    }
+
+    function isValidBuyerStockDecrement(productId) {
+      return hasVerifiedEmail()
+        && isStoreOpen()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock', 'lastOrderId'])
+        && ('lastOrderId' in request.resource.data)
+        && request.resource.data.lastOrderId is string
+        && request.resource.data.lastOrderId.size() <= 24
+        && request.resource.data.lastOrderId.matches('^RPN-[A-Z0-9]{6,12}$')
+        && (!('lastOrderId' in resource.data) || request.resource.data.lastOrderId != resource.data.lastOrderId)
+        && !exists(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId))
+        && existsAfter(/databases/$(database)/documents/orders/$(request.resource.data.lastOrderId))
+        && matchesNewOrderStockDecrement(productId, request.resource.data.lastOrderId);
     }
 
     function isValidOrderStatus(status) {
@@ -220,8 +268,9 @@ service cloud.firestore {
         && ts.size() <= 64;
     }
 
-    function matchesCatalogProduct(data) {
+    function matchesCatalogProduct(data, orderId) {
       let prod = get(/databases/$(database)/documents/products/$(data.productId)).data;
+      let prodAfter = getAfter(/databases/$(database)/documents/products/$(data.productId)).data;
       return data.unitPrice == prod.price
         && data.productName == prod.name
         && data.category == prod.category
@@ -229,7 +278,11 @@ service cloud.firestore {
         && data.qty >= 1
         && data.qty <= prod.stock
         && data.qty <= 99999
-        && data.total == data.unitPrice * data.qty;
+        && data.total == data.unitPrice * data.qty
+        && ('lastOrderId' in prodAfter)
+        && prodAfter.lastOrderId == orderId
+        && prodAfter.stock is number
+        && prodAfter.stock == prod.stock - data.qty;
     }
 
     function isValidOrderCreate(data, orderId) {
@@ -283,7 +336,8 @@ service cloud.firestore {
         && isValidOrderTimestamp(data.createdAt)
         && isValidOrderTimestamp(data.updatedAt)
         && exists(/databases/$(database)/documents/products/$(data.productId))
-        && matchesCatalogProduct(data);
+        && existsAfter(/databases/$(database)/documents/products/$(data.productId))
+        && matchesCatalogProduct(data, orderId);
     }
 
     function matchesCompletedOrder(data, orderId) {
@@ -351,9 +405,12 @@ service cloud.firestore {
       allow create: if isAdmin()
         && isValidProduct(request.resource.data)
         && request.resource.data.id == productId;
-      allow update: if isAdmin()
-        && isValidProduct(request.resource.data)
-        && areImmutableFieldsUnchanged(['id', 'createdAt']);
+      allow update: if (
+          isAdmin()
+          && isValidProduct(request.resource.data)
+          && areImmutableFieldsUnchanged(['id', 'createdAt'])
+        )
+        || isValidBuyerStockDecrement(productId);
       allow delete: if isAdmin();
     }
 
@@ -366,7 +423,8 @@ service cloud.firestore {
         && (isAdmin() || resource.data.buyerUid == request.auth.uid);
       allow list: if isAuthenticated()
         && (isAdmin() || resource.data.buyerUid == request.auth.uid);
-      allow create: if isAuthenticated()
+      allow create: if hasVerifiedEmail()
+        && isStoreOpen()
         && isValidOrderCreate(request.resource.data, orderId);
       allow update: if (
           isAdmin()

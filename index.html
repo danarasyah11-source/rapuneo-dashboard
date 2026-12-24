@@ -1439,6 +1439,7 @@
       updateDoc,
       deleteDoc,
       writeBatch,
+      runTransaction,
       getDoc,
       getDocs,
       query,
@@ -3075,25 +3076,62 @@
 
           const orderId = generateOrderId();
           const nowIso = new Date().toISOString();
-          const orderDoc = {
-            orderId,
-            buyerUid: user.uid,
-            productId: pendingDraftOrder.productId,
-            productName: pendingDraftOrder.productName,
-            category: pendingDraftOrder.category,
-            qty: pendingDraftOrder.qty,
-            unitPrice: pendingDraftOrder.unitPrice,
-            total: pendingDraftOrder.unitPrice * pendingDraftOrder.qty,
-            robloxUsername: pendingDraftOrder.robloxUsername,
-            paymentMethod,
-            status: 'pending_payment',
-            createdAt: nowIso,
-            updatedAt: nowIso
-          };
+          const requestedQty = Math.max(1, Math.round(Number(pendingDraftOrder.qty) || 1));
+          const prodRef = doc(db, 'products', pendingDraftOrder.productId);
+          const orderRef = doc(db, 'orders', orderId);
 
-          await setDoc(doc(db, 'orders', orderId), orderDoc);
+          const orderDoc = await runTransaction(db, async (tx) => {
+            const prodSnap = await tx.get(prodRef);
+            if (!prodSnap.exists()) {
+              const e = new Error('Produk tidak ditemukan.');
+              e.code = 'PRODUCT_NOT_FOUND';
+              throw e;
+            }
+            const prodData = prodSnap.data() || {};
+            const liveStock = Number(prodData.stock);
+            if (!Number.isFinite(liveStock) || liveStock <= 0) {
+              const e = new Error('Stok produk sudah habis.');
+              e.code = 'OUT_OF_STOCK';
+              throw e;
+            }
+            if (requestedQty > liveStock) {
+              const e = new Error(`Stok tidak cukup. Sisa stok: ${liveStock}.`);
+              e.code = 'INSUFFICIENT_STOCK';
+              e.availableStock = liveStock;
+              throw e;
+            }
+
+            const livePrice = Number(prodData.price) || 0;
+            const liveName = sanitizeText(prodData.name || pendingDraftOrder.productName, 80);
+            const liveCategory = sanitizeText(prodData.category || pendingDraftOrder.category, 50);
+
+            const nextOrder = {
+              orderId,
+              buyerUid: user.uid,
+              productId: pendingDraftOrder.productId,
+              productName: liveName,
+              category: liveCategory,
+              qty: requestedQty,
+              unitPrice: livePrice,
+              total: livePrice * requestedQty,
+              robloxUsername: pendingDraftOrder.robloxUsername,
+              paymentMethod,
+              status: 'pending_payment',
+              createdAt: nowIso,
+              updatedAt: nowIso
+            };
+
+            tx.set(orderRef, nextOrder);
+            tx.update(prodRef, {
+              stock: liveStock - requestedQty,
+              lastOrderId: orderId
+            });
+
+            return nextOrder;
+          });
+
           currentOrder = orderDoc;
-          showToast(`Pesanan #${orderId} dibuat (Pending Bayar)!`, 'success');
+          showToast(`Pesanan #${orderId} dibuat & stok otomatis dikurangi!`, 'success');
           renderOrderStep3UI(currentOrder);
           setModalStep(3);
           attachActiveOrderListener(orderId);
@@ -3103,6 +3141,12 @@
             showToast('Login Google dibatalkan.', 'info');
           } else if (code === 'auth/popup-blocked') {
             showToast('Popup login diblokir browser. Izinkan popup lalu coba lagi.', 'error');
+          } else if (code === 'OUT_OF_STOCK') {
+            showToast('Maaf, stok produk baru saja habis.', 'error');
+          } else if (code === 'INSUFFICIENT_STOCK') {
+            showToast(`Stok tidak mencukupi. Sisa stok saat ini: ${err.availableStock}.`, 'error');
+          } else if (code === 'PRODUCT_NOT_FOUND') {
+            showToast('Produk ini sudah tidak tersedia di katalog.', 'error');
           } else {
             handleFirestoreError(err, 'create', 'orders');
             showToast('Gagal membuat pesanan. Pastikan stok masih tersedia & coba lagi.', 'error');
