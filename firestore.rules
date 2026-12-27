@@ -52,25 +52,34 @@ rules_version = '2';
 //    - feedback     : string  (required, <= 300 chars)
 //    - createdAt    : string  (required, 1..64 chars)
 //
+// 5. /testimonials/{testiId} (public, admin-uploaded testimonial screenshot images)
+//    - id        : string  (required, immutable, 1..64 chars, == testiId on create)
+//    - imageUrl  : string  (required, non-empty, <= 200000 chars; https://, safe relative path, or data:image/(png|jpeg|jpg|webp|gif);base64,...)
+//    - caption   : string  (required, 0..180 chars)
+//    - game      : string  (optional, 0..50 chars)
+//    - createdAt : number  (required, immutable, >= 0, epoch ms)
+//
 // Access Matrix
 // -------------
 // Auth provider: Google Sign-In (google.com) for admin access; Firebase Auth for buyers.
 // Admin identity: danarasyah11@gmail.com with email_verified == true.
 //
-// Collection / Path       | get         | list        | create | update       | delete
-// ------------------------|-------------|-------------|--------|--------------|--------
-// /settings/store         | public      | deny        | admin* | admin*       | deny
-// /settings/{other}       | deny        | deny        | deny   | deny         | deny
-// /products/{productId}   | public      | public      | admin* | admin/buyer* | admin
-// /orders/{orderId}       | admin/owner | admin/owner | buyer* | admin/buyer* | admin
-// /reviews/{orderId}      | public      | public      | buyer* | deny         | admin
-// /{document=**}          | deny        | deny        | deny   | deny         | deny
+// Collection / Path        | get         | list        | create | update       | delete
+// -------------------------|-------------|-------------|--------|--------------|--------
+// /settings/store          | public      | deny        | admin* | admin*       | deny
+// /settings/{other}        | deny        | deny        | deny   | deny         | deny
+// /products/{productId}    | public      | public      | admin* | admin/buyer* | admin
+// /orders/{orderId}        | admin/owner | admin/owner | buyer* | admin/buyer* | admin
+// /reviews/{orderId}       | public      | public      | buyer* | deny         | admin
+// /testimonials/{testiId}  | public      | public      | admin* | admin*       | admin
+// /{document=**}           | deny        | deny        | deny   | deny         | deny
 //
 // (* subject to strict schema, type, size, ownership, and immutability validators)
 //
-// Note: Public read on /settings/store, /products/{productId}, and
-// /reviews/{orderId} is intentional for the unauthenticated storefront catalog,
-// store status, and verified reviews (no email, payment info, or order totals).
+// Note: Public read on /settings/store, /products/{productId},
+// /reviews/{orderId}, and /testimonials/{testiId} is intentional for the
+// unauthenticated storefront catalog, store status, verified reviews, and
+// admin-uploaded testimonial screenshots (no email, payment info, or order totals).
 // Orders require authentication and are readable/modifiable only by the owning
 // buyer or the admin. Authenticated buyers may update only `stock` and
 // `lastOrderId` on /products/{productId} inside the same atomic transaction or
@@ -386,6 +395,24 @@ service cloud.firestore {
         && matchesCompletedOrder(data, orderId);
     }
 
+    function isValidTestimonial(data) {
+      let allowed = ['id', 'imageUrl', 'caption', 'game', 'createdAt'];
+      let required = ['id', 'imageUrl', 'caption', 'createdAt'];
+      return hasOnlyAllowedFields(data, allowed)
+        && hasRequiredFields(data, required)
+        && data.id is string
+        && data.id.size() >= 1
+        && data.id.size() <= 64
+        && data.imageUrl is string
+        && data.imageUrl.size() >= 1
+        && isValidProductImageUrl(data.imageUrl)
+        && data.caption is string
+        && data.caption.size() <= 180
+        && (!('game' in data) || (data.game is string && data.game.size() <= 50))
+        && data.createdAt is number
+        && data.createdAt >= 0;
+    }
+
     // -------------------------------------------------------------------------
     // Rules — Store Settings (singleton /settings/store only)
     // -------------------------------------------------------------------------
@@ -466,6 +493,21 @@ service cloud.firestore {
       allow create: if isAuthenticated()
         && isValidReviewCreate(request.resource.data, orderId);
       allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Rules — Testimonials (/testimonials/{testiId})
+    // -------------------------------------------------------------------------
+
+    match /testimonials/{testiId} {
+      allow get, list: if true;
+      allow create: if isAdmin()
+        && isValidTestimonial(request.resource.data)
+        && request.resource.data.id == testiId;
+      allow update: if isAdmin()
+        && isValidTestimonial(request.resource.data)
+        && areImmutableFieldsUnchanged(['id', 'createdAt']);
       allow delete: if isAdmin();
     }
 
