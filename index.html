@@ -1882,31 +1882,41 @@
             img.onload = () => {
               const MAX_W = Number(options.maxW) > 0 ? Number(options.maxW) : 640;
               const MAX_H = Number(options.maxH) > 0 ? Number(options.maxH) : 420;
-              let w = img.naturalWidth || 1;
-              let h = img.naturalHeight || 1;
-              const ratio = Math.min(MAX_W / w, MAX_H / h, 1);
-              w = Math.max(1, Math.round(w * ratio));
-              h = Math.max(1, Math.round(h * ratio));
+              const natW = img.naturalWidth || 1;
+              const natH = img.naturalHeight || 1;
+
+              const attempts = [
+                { maxW: MAX_W, maxH: MAX_H, q: 0.78, mime: 'image/webp' },
+                { maxW: MAX_W, maxH: MAX_H, q: 0.76, mime: 'image/jpeg' },
+                { maxW: Math.min(MAX_W, 720), maxH: Math.min(MAX_H, 720), q: 0.65, mime: 'image/webp' },
+                { maxW: Math.min(MAX_W, 640), maxH: Math.min(MAX_H, 640), q: 0.60, mime: 'image/jpeg' },
+                { maxW: Math.min(MAX_W, 480), maxH: Math.min(MAX_H, 480), q: 0.52, mime: 'image/jpeg' }
+              ];
 
               const canvas = document.createElement('canvas');
-              canvas.width = w;
-              canvas.height = h;
               const ctx = canvas.getContext('2d');
-              ctx.drawImage(img, 0, 0, w, h);
+              let dataUrl = '';
 
-              // Try WebP first for smallest size, fallback to JPEG
-              let dataUrl = canvas.toDataURL('image/webp', 0.78);
-              if (!dataUrl.startsWith('data:image/webp')) {
-                dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+              for (const step of attempts) {
+                const ratio = Math.min(step.maxW / natW, step.maxH / natH, 1);
+                const w = Math.max(1, Math.round(natW * ratio));
+                const h = Math.max(1, Math.round(natH * ratio));
+                canvas.width = w;
+                canvas.height = h;
+                ctx.clearRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+
+                dataUrl = canvas.toDataURL(step.mime, step.q);
+                if (step.mime === 'image/webp' && !dataUrl.startsWith('data:image/webp')) {
+                  continue;
+                }
+                if (dataUrl.length <= 190000) {
+                  resolve(dataUrl);
+                  return;
+                }
               }
-              if (dataUrl.length > 190000) {
-                dataUrl = canvas.toDataURL('image/jpeg', 0.58);
-              }
-              if (dataUrl.length > 195000) {
-                reject(new Error('Foto terlalu kompleks setelah dikompres. Coba gambar lain atau gunakan link HTTPS.'));
-                return;
-              }
-              resolve(dataUrl);
+
+              reject(new Error('Foto terlalu besar setelah dikompres. Coba screenshot lain atau gunakan link HTTPS.'));
             };
             img.src = String(reader.result || '');
           };
@@ -5346,7 +5356,7 @@
       if (testimonialForm) {
         testimonialForm.addEventListener('submit', async (e) => {
           e.preventDefault();
-          if (!currentAdminUser) {
+          if (!isAuthorizedAdmin(auth.currentUser)) {
             showToast('Silakan login Admin Google terlebih dahulu.', 'error');
             return;
           }
