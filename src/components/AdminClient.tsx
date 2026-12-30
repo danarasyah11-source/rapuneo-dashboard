@@ -1,9 +1,24 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { AlertTriangle, CheckCircle2, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, LogOut, RefreshCw, Send, ShieldCheck } from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { getOrderStatusMeta } from '@/lib/format';
+
+interface AdminMessageThread {
+  userId: string;
+  displayName: string;
+  robloxUsername: string;
+  unreadCount: number;
+  lastMessageAt: string;
+  messages: Array<{
+    id: string;
+    senderRole: 'buyer' | 'admin';
+    message: string;
+    isReadByAdmin: boolean;
+    createdAt: string;
+  }>;
+}
 
 interface AdminOrder {
   id: string;
@@ -68,9 +83,13 @@ export default function AdminClient() {
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [notice, setNotice] = useState('');
-  const [tab, setTab] = useState<'orders' | 'products' | 'logs' | 'stock' | 'settings'>('orders');
+  const [tab, setTab] = useState<'orders' | 'messages' | 'products' | 'logs' | 'stock' | 'settings'>('orders');
 
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [threads, setThreads] = useState<AdminMessageThread[]>([]);
+  const [unreadMsgTotal, setUnreadMsgTotal] = useState(0);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [sendingReplyFor, setSendingReplyFor] = useState<string | null>(null);
   const [logs, setLogs] = useState<AdminLog[]>([]);
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [storeOpen, setStoreOpen] = useState(true);
@@ -113,8 +132,9 @@ export default function AdminClient() {
     setAuthError('');
     try {
       const headers = { Authorization: `Bearer ${accessToken}` };
-      const [ordRes, logRes, prodRes, setRes] = await Promise.all([
+      const [ordRes, msgRes, logRes, prodRes, setRes] = await Promise.all([
         fetch('/api/admin/orders', { headers }),
+        fetch('/api/admin/messages', { headers }),
         fetch('/api/admin/fulfillment-logs', { headers }),
         fetch('/api/admin/products', { headers }),
         fetch('/api/admin/settings', { headers }),
@@ -127,6 +147,9 @@ export default function AdminClient() {
       }
 
       const ordJson = (await ordRes.json()) as { orders?: AdminOrder[] };
+      const msgJson = msgRes.ok
+        ? ((await msgRes.json()) as { threads?: AdminMessageThread[]; unreadTotal?: number })
+        : { threads: [], unreadTotal: 0 };
       const logJson = (await logRes.json()) as { logs?: AdminLog[] };
       const prodJson = (await prodRes.json()) as { products?: AdminProduct[] };
       const setJson = (await setRes.json()) as {
@@ -139,6 +162,8 @@ export default function AdminClient() {
       };
 
       setOrders(ordJson.orders || []);
+      setThreads(msgJson.threads || []);
+      setUnreadMsgTotal(msgJson.unreadTotal || 0);
       setLogs(logJson.logs || []);
       const prods = prodJson.products || [];
       setProducts(prods);
@@ -319,6 +344,36 @@ export default function AdminClient() {
     await loadAll(token);
   }
 
+  async function handleReplyMessage(e: FormEvent<HTMLFormElement>, userId: string) {
+    e.preventDefault();
+    if (!token) return;
+    const text = (replyDrafts[userId] || '').trim();
+    if (!text) return;
+    setSendingReplyFor(userId);
+    setNotice('');
+    setAuthError('');
+    try {
+      const res = await fetch('/api/admin/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ userId, message: text }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setAuthError(json.error || 'Gagal mengirim balasan.');
+        return;
+      }
+      setReplyDrafts((prev) => ({ ...prev, [userId]: '' }));
+      setNotice('Balasan berhasil dikirim ke pembeli.');
+      await loadAll(token);
+    } finally {
+      setSendingReplyFor(null);
+    }
+  }
+
   if (!supabase) {
     return (
       <div className="glass-card rounded-3xl p-6 max-w-lg mx-auto space-y-2">
@@ -426,6 +481,10 @@ export default function AdminClient() {
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
         {[
           { key: 'orders', label: `Pesanan (${orders.length})` },
+          {
+            key: 'messages',
+            label: unreadMsgTotal > 0 ? `Pesan (${unreadMsgTotal} baru)` : `Pesan (${threads.length})`,
+          },
           { key: 'products', label: `Produk (${products.length})` },
           { key: 'stock', label: 'Stok Kode' },
           { key: 'logs', label: `Log Insiden (${logs.length})` },
@@ -445,6 +504,77 @@ export default function AdminClient() {
           </button>
         ))}
       </div>
+
+      {tab === 'messages' && (
+        <div className="space-y-3">
+          {threads.length === 0 ? (
+            <div className="glass-card rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-800">
+              Belum ada pesan dari pembeli.
+            </div>
+          ) : (
+            threads.map((t) => (
+              <article key={t.userId} className="glass-card rounded-2xl p-4 border border-slate-800 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-extrabold text-white truncate">{t.displayName}</p>
+                    <p className="text-xs text-slate-400 truncate">
+                      {t.robloxUsername ? `Roblox: ${t.robloxUsername} • ` : ''}
+                      ID: {t.userId.slice(0, 8)}
+                    </p>
+                  </div>
+                  {t.unreadCount > 0 && (
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-200 border border-indigo-400/40">
+                      {t.unreadCount} belum dibaca
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                  {t.messages.map((m) => (
+                    <div
+                      key={m.id}
+                      className={`p-3 rounded-xl border text-xs space-y-1 ${
+                        m.senderRole === 'admin'
+                          ? 'bg-emerald-950/40 border-emerald-500/30 ml-6'
+                          : 'bg-slate-950/80 border-slate-800 mr-6'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-slate-400">
+                        <span className="font-bold text-slate-200">
+                          {m.senderRole === 'admin' ? 'Admin' : t.displayName}
+                        </span>
+                        <span>{new Date(m.createdAt).toLocaleString('id-ID')}</span>
+                      </div>
+                      <p className="text-slate-100 whitespace-pre-wrap">{m.message}</p>
+                    </div>
+                  ))}
+                </div>
+
+                <form onSubmit={(e) => handleReplyMessage(e, t.userId)} className="flex gap-2">
+                  <input
+                    type="text"
+                    value={replyDrafts[t.userId] || ''}
+                    onChange={(e) =>
+                      setReplyDrafts((prev) => ({ ...prev, [t.userId]: e.target.value }))
+                    }
+                    placeholder={`Balas ${t.displayName}...`}
+                    className="field-input flex-1 min-w-0 !min-h-[44px]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={sendingReplyFor === t.userId || !(replyDrafts[t.userId] || '').trim()}
+                    aria-label={`Kirim balasan ke ${t.displayName}`}
+                    className="min-w-[44px] min-h-[44px] px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white inline-flex items-center justify-center gap-1.5 text-xs font-bold shrink-0 cursor-pointer"
+                  >
+                    <Send className="w-4 h-4" aria-hidden="true" />
+                    <span className="hidden sm:inline">Balas</span>
+                  </button>
+                </form>
+              </article>
+            ))
+          )}
+        </div>
+      )}
 
       {tab === 'orders' && (
         <div className="space-y-3">
