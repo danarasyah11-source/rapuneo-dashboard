@@ -63,10 +63,37 @@ export async function POST(
         return NextResponse.json({ error: 'Gagal memproses transaksi.' }, { status: 500 });
       }
 
-      const result = data as { outcome?: string; status?: string; needs_review?: boolean } | null;
+      const result = data as { outcome?: string; status?: string; order_id?: string; needs_review?: boolean } | null;
       if (result?.outcome === 'amount_mismatch') {
         // Tetap balas 200 agar provider tidak retry spam terus-menerus, namun tercatat error di fulfillment_logs
         return NextResponse.json({ ok: false, outcome: 'amount_mismatch' }, { status: 200 });
+      }
+
+      if (result?.outcome === 'processed' && result?.order_id) {
+        try {
+          const { data: ord } = await supabase
+            .from('orders')
+            .select('buyer_user_id, order_code, product_name_snapshot')
+            .eq('id', result.order_id)
+            .maybeSingle();
+
+          if (ord?.buyer_user_id) {
+            const title =
+              result.status === 'paid_fulfilled'
+                ? `Pembayaran ${ord.order_code} lunas — kode terbuka`
+                : result.status === 'paid_pending_admin'
+                  ? `Pembayaran ${ord.order_code} lunas — masuk antrean`
+                  : `Pembayaran ${ord.order_code} diterima — perlu review admin`;
+            await supabase.from('buyer_notifications').insert({
+              user_id: ord.buyer_user_id,
+              order_id: result.order_id,
+              title,
+              body: `Cek detail pesanan ${ord.product_name_snapshot} di tab Transaksi.`,
+            });
+          }
+        } catch {
+          // Non-blocking notification failure must not affect webhook acknowledgement
+        }
       }
 
       return NextResponse.json({ ok: true, result }, { status: 200 });
@@ -75,7 +102,7 @@ export async function POST(
     if (event.status === 'expired' || event.status === 'failed') {
       const { data: orderRow } = await supabase
         .from('orders')
-        .select('id, status')
+        .select('id, status, buyer_user_id, order_code')
         .eq('order_code', event.orderCode)
         .maybeSingle();
 
@@ -85,6 +112,18 @@ export async function POST(
           p_new_status: 'expired',
           p_reason: `Status webhook provider: ${event.status}`,
         });
+        if (orderRow.buyer_user_id) {
+          try {
+            await supabase.from('buyer_notifications').insert({
+              user_id: orderRow.buyer_user_id,
+              order_id: orderRow.id,
+              title: `Pesanan ${orderRow.order_code} kedaluwarsa`,
+              body: 'Batas waktu pembayaran berakhir dan reservasi stok dilepas.',
+            });
+          } catch {
+            // Non-blocking
+          }
+        }
       }
       return NextResponse.json({ ok: true, outcome: 'marked_expired' }, { status: 200 });
     }

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import {
   AlertCircle,
   Check,
@@ -12,6 +13,20 @@ import {
   Search,
 } from 'lucide-react';
 import { getOrderStatusMeta } from '@/lib/format';
+import { useApp } from '@/components/AppContext';
+
+interface BuyerOrderRow {
+  id: string;
+  orderCode: string;
+  productName: string;
+  fulfillmentType: 'auto_stock' | 'manual_queue';
+  qty: number;
+  totalIdr: number;
+  robloxUsername: string | null;
+  status: string;
+  createdAt: string;
+  digitalSecrets: string[];
+}
 
 interface OrderTrackerClientProps {
   initialOrderCode: string;
@@ -59,12 +74,39 @@ export default function OrderTrackerClient({
   initialOrderCode,
   initialContact,
 }: OrderTrackerClientProps) {
+  const { accessToken } = useApp();
   const [orderCode, setOrderCode] = useState(initialOrderCode);
   const [buyerContact, setBuyerContact] = useState(initialContact);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [data, setData] = useState<LookupResponse | null>(null);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [myOrders, setMyOrders] = useState<BuyerOrderRow[]>([]);
+  const [loadingMine, setLoadingMine] = useState(false);
+
+  useEffect(() => {
+    if (!accessToken) {
+      setMyOrders([]);
+      return;
+    }
+    let mounted = true;
+    setLoadingMine(true);
+    fetch('/api/buyer/orders', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { orders?: BuyerOrderRow[] } | null) => {
+        if (!mounted || !json?.orders) return;
+        setMyOrders(json.orders);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (mounted) setLoadingMine(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [accessToken]);
 
   async function runLookup(code: string, contact: string) {
     setErrorMsg('');
@@ -112,12 +154,79 @@ export default function OrderTrackerClient({
   return (
     <div className="space-y-5 max-w-2xl mx-auto">
       <div className="space-y-1">
-        <h1 className="text-2xl font-extrabold text-white tracking-tight">Cek Status Pesanan</h1>
+        <h1 className="text-2xl font-extrabold text-white tracking-tight">Transaksi &amp; Cek Pesanan</h1>
         <p className="text-xs sm:text-sm text-slate-400">
-          Masukkan Kode Pesanan dan kontak (WA/Email) saat checkout. Produk digital hanya terbuka
-          setelah pembayaran terkonfirmasi server (bukan dari URL redirect).
+          Lihat riwayat pesanan akunmu atau lacak pesanan dengan Kode Pesanan dan kontak checkout.
+          Produk digital hanya terbuka setelah pembayaran terkonfirmasi server.
         </p>
       </div>
+
+      {accessToken ? (
+        <section className="space-y-2.5">
+          <h2 className="text-sm font-extrabold text-white">Pesanan Akun Saya</h2>
+          {loadingMine ? (
+            <div className="glass-card rounded-2xl p-4 text-xs text-slate-400">Memuat riwayat pesanan...</div>
+          ) : myOrders.length === 0 ? (
+            <div className="glass-card rounded-2xl p-4 text-xs text-slate-400">
+              Belum ada pesanan di akun ini.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {myOrders.map((o) => {
+                const meta = getOrderStatusMeta(o.status);
+                return (
+                  <article key={o.id} className="glass-card rounded-2xl p-4 border border-slate-800 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-indigo-300">{o.orderCode}</span>
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-bold border ${meta.badgeClass}`}>
+                        {meta.label}
+                      </span>
+                    </div>
+                    <div className="text-sm font-bold text-white">
+                      {o.productName} ({o.qty}x)
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-slate-400">
+                      <span>{new Date(o.createdAt).toLocaleString('id-ID')}</span>
+                      <span className="font-extrabold text-amber-300 tabular-nums">{formatIdr(o.totalIdr)}</span>
+                    </div>
+                    {o.robloxUsername && (
+                      <div className="text-xs text-slate-300">
+                        Username Roblox: <strong className="text-white">{o.robloxUsername}</strong>
+                      </div>
+                    )}
+                    {o.digitalSecrets.length > 0 && (
+                      <div className="space-y-1.5 pt-1">
+                        {o.digitalSecrets.map((secret, idx) => (
+                          <div
+                            key={`${o.id}-${idx}`}
+                            className="p-2.5 rounded-xl bg-slate-950 border border-emerald-500/35 flex items-center justify-between gap-2"
+                          >
+                            <code className="text-xs font-mono text-emerald-300 break-all">{secret}</code>
+                            <button
+                              type="button"
+                              onClick={() => copySecret(idx + 1000 + o.orderCode.charCodeAt(4), secret)}
+                              className="min-h-[36px] px-2.5 rounded-lg bg-slate-800 text-xs font-bold text-white shrink-0 cursor-pointer"
+                            >
+                              {copiedIdx === idx + 1000 + o.orderCode.charCodeAt(4) ? 'Disalin' : 'Salin'}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      ) : (
+        <div className="glass-card rounded-2xl p-4 border border-indigo-500/25 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="text-slate-300">Punya akun pembeli? Masuk agar semua transaksi tampil otomatis.</span>
+          <Link href="/akun" className="min-h-[38px] px-3.5 rounded-xl bg-indigo-600 text-white font-bold inline-flex items-center">
+            Daftar / Masuk
+          </Link>
+        </div>
+      )}
 
       <form
         onSubmit={handleSubmit}

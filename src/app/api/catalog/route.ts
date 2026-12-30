@@ -24,15 +24,23 @@ export async function GET() {
 
   try {
     const supabase = getSupabaseAdminClient();
-    const [{ data: products, error: prodErr }, { data: settings, error: setErr }] =
-      await Promise.all([
-        supabase.rpc('get_public_catalog'),
-        supabase
-          .from('store_settings')
-          .select('store_name, wa_number, qris_url, payment_mode, store_open, manual_instructions')
-          .eq('id', 1)
-          .maybeSingle(),
-      ]);
+    const [
+      { data: products, error: prodErr },
+      { data: settings, error: setErr },
+      { data: categories },
+    ] = await Promise.all([
+      supabase.rpc('get_public_catalog'),
+      supabase
+        .from('store_settings')
+        .select('store_name, wa_number, qris_url, payment_mode, store_open, manual_instructions')
+        .eq('id', 1)
+        .maybeSingle(),
+      supabase
+        .from('categories')
+        .select('slug, name, sort_order')
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true }),
+    ]);
 
     if (prodErr) {
       return NextResponse.json({ error: 'Gagal memuat katalog produk.' }, { status: 500 });
@@ -58,6 +66,7 @@ export async function GET() {
           : [],
         mock_simulator_enabled: isMockPaySimulatorEnabled(),
       },
+      categories: Array.isArray(categories) ? categories : [],
       products: Array.isArray(products) ? products : [],
     });
   } catch {

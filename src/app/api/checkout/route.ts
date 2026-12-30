@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { getOptionalBuyer } from '@/lib/supabase/auth-buyer';
 import { getSupabaseAdminClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
 import {
   normalizeContact,
@@ -47,6 +48,7 @@ export async function POST(request: Request) {
 
   const { productId, qty, buyerContact, robloxUsername, preferredMode } = parsed.data;
   const supabase = getSupabaseAdminClient();
+  const buyer = await getOptionalBuyer(request);
 
   try {
     const { data: settings } = await supabase
@@ -123,6 +125,22 @@ export async function POST(request: Request) {
       status: string;
       expires_at: string;
     };
+
+    if (buyer) {
+      try {
+        await Promise.all([
+          supabase.from('orders').update({ buyer_user_id: buyer.userId }).eq('id', order.order_id),
+          supabase.from('buyer_notifications').insert({
+            user_id: buyer.userId,
+            order_id: order.order_id,
+            title: `Pesanan ${order.order_code} dibuat`,
+            body: `Selesaikan pembayaran Rp${order.total_idr.toLocaleString('id-ID')} untuk ${order.product_name}.`,
+          }),
+        ]);
+      } catch {
+        // Non-blocking
+      }
+    }
 
     const appUrl = (process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin).replace(/\/$/, '');
     const waNumber = sanitizeWaNumber(

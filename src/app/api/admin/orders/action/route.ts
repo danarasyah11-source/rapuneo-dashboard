@@ -34,12 +34,26 @@ export async function POST(request: Request) {
 
   const { data: order, error: ordErr } = await supabase
     .from('orders')
-    .select('id, order_code, total_idr, status, fulfillment_type_snapshot')
+    .select('id, order_code, product_name_snapshot, total_idr, status, fulfillment_type_snapshot, buyer_user_id')
     .eq('id', orderId)
     .maybeSingle();
 
   if (ordErr || !order) {
     return NextResponse.json({ error: 'Pesanan tidak ditemukan.' }, { status: 404 });
+  }
+
+  async function notifyBuyer(title: string, bodyText: string) {
+    if (!order?.buyer_user_id) return;
+    try {
+      await supabase.from('buyer_notifications').insert({
+        user_id: order.buyer_user_id,
+        order_id: order.id,
+        title,
+        body: bodyText,
+      });
+    } catch {
+      // Non-blocking
+    }
   }
 
   if (action === 'verify_manual_payment') {
@@ -56,6 +70,10 @@ export async function POST(request: Request) {
     if (error) {
       return NextResponse.json({ error: 'Gagal memverifikasi pembayaran manual.' }, { status: 500 });
     }
+    await notifyBuyer(
+      `Pembayaran ${order.order_code} diverifikasi`,
+      `Pesanan ${order.product_name_snapshot} sedang diproses atau kode sudah terbuka di tab Transaksi.`
+    );
     return NextResponse.json({ ok: true, result: data });
   }
 
@@ -78,6 +96,10 @@ export async function POST(request: Request) {
     if (error) {
       return NextResponse.json({ error: 'Gagal menyelesaikan pesanan.' }, { status: 500 });
     }
+    await notifyBuyer(
+      `Pesanan ${order.order_code} selesai`,
+      adminNote || `${order.product_name_snapshot} sudah selesai dikirim admin.`
+    );
     return NextResponse.json({ ok: true, status: 'completed' });
   }
 
@@ -94,6 +116,10 @@ export async function POST(request: Request) {
         { status: 409 }
       );
     }
+    await notifyBuyer(
+      `Pesanan ${order.order_code} dibatalkan`,
+      adminNote || 'Pesanan dibatalkan oleh admin dan reservasi stok dilepas.'
+    );
     return NextResponse.json({ ok: true, result: data });
   }
 

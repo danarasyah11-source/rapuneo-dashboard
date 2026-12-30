@@ -1,4 +1,4 @@
-import CatalogClient, { type PublicProduct } from '@/components/CatalogClient';
+import CatalogClient, { type PublicCategory, type PublicProduct } from '@/components/CatalogClient';
 import { getSupabaseAdminClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
 import { getActivePaymentMode, getConfiguredProviderName } from '@/lib/payments';
 
@@ -9,6 +9,7 @@ export default async function HomePage() {
     return (
       <CatalogClient
         initialProducts={[]}
+        initialCategories={[]}
         configured={false}
         storeOpen={true}
         paymentMode={getActivePaymentMode()}
@@ -19,13 +20,18 @@ export default async function HomePage() {
 
   try {
     const supabase = getSupabaseAdminClient();
-    const [{ data: products }, { data: settings }] = await Promise.all([
+    const [{ data: products }, { data: settings }, { data: categories }] = await Promise.all([
       supabase.rpc('get_public_catalog'),
       supabase
         .from('store_settings')
         .select('store_open, payment_mode')
         .eq('id', 1)
         .maybeSingle(),
+      supabase
+        .from('categories')
+        .select('slug, name, sort_order')
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true }),
     ]);
 
     const effectiveMode =
@@ -35,6 +41,7 @@ export default async function HomePage() {
     return (
       <CatalogClient
         initialProducts={Array.isArray(products) ? (products as PublicProduct[]) : []}
+        initialCategories={Array.isArray(categories) ? (categories as PublicCategory[]) : []}
         configured={true}
         storeOpen={settings?.store_open ?? true}
         paymentMode={effectiveMode}
@@ -47,6 +54,7 @@ export default async function HomePage() {
     return (
       <CatalogClient
         initialProducts={[]}
+        initialCategories={[]}
         configured={false}
         storeOpen={true}
         paymentMode={getActivePaymentMode()}

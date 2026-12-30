@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -14,6 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { PublicProduct } from '@/components/CatalogClient';
+import { useApp } from '@/components/AppContext';
 
 interface CheckoutFormProps {
   product: PublicProduct;
@@ -61,6 +62,7 @@ export default function CheckoutForm({
   defaultPaymentMode,
   mockSimulatorEnabled,
 }: CheckoutFormProps) {
+  const { accessToken, profile, refreshBuyerData } = useApp();
   const [qty, setQty] = useState(1);
   const [buyerContact, setBuyerContact] = useState('');
   const [robloxUsername, setRobloxUsername] = useState('');
@@ -73,6 +75,12 @@ export default function CheckoutForm({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [simulating, setSimulating] = useState(false);
   const [simMessage, setSimMessage] = useState('');
+
+  useEffect(() => {
+    if (!profile) return;
+    setBuyerContact((prev) => prev || profile.phoneOrWa || profile.email);
+    setRobloxUsername((prev) => prev || profile.robloxUsername || '');
+  }, [profile]);
 
   const needsRobloxUsername =
     product.fulfillment_type === 'manual_queue' || product.requires_roblox_username;
@@ -112,9 +120,12 @@ export default function CheckoutForm({
 
     setSubmitting(true);
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
       const res = await fetch('/api/checkout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           productId: product.id,
           qty,
@@ -131,6 +142,7 @@ export default function CheckoutForm({
       }
 
       setResult(data);
+      if (accessToken) refreshBuyerData();
     } catch {
       setErrorMsg('Koneksi bermasalah saat membuat pesanan. Coba ulangi.');
     } finally {
