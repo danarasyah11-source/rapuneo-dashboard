@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Next.js build output
+.next/
+out/
+next-env.d.ts
+
+# Environment files (NEVER commit real secrets)
+.env
+.env.local
+.env.*.local
+.env.development
+.env.preview
+.env.production
+
+# Vercel & Supabase local caches
+.vercel/
+supabase/.temp/
+
+# Misc
+*.log
+.DS_Store
+Thumbs.db
+coverage/
