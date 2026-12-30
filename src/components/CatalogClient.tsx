@@ -124,7 +124,7 @@ export default function CatalogClient({
           <p className="font-bold">Database Supabase Belum Terhubung</p>
           <p className="text-amber-200/85">
             Branch kerangka migrasi sudah siap. Setelah kamu membuat project Supabase, jalankan{' '}
-            <code className="px-1 py-0.5 rounded bg-slate-950/60">supabase/migrations/0001_init_marketplace.sql</code>{' '}
+            <code className="px-1 py-0.5 rounded bg-slate-950/60 break-all">supabase/migrations/0001_init_marketplace.sql</code>{' '}
             lalu isi Environment Variables di Vercel Dashboard.
           </p>
         </div>

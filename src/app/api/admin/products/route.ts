@@ -120,3 +120,55 @@ export async function POST(request: Request) {
 
   return NextResponse.json({ ok: true, product: prod });
 }
+
+const updateProductSchema = z.object({
+  id: z.string().uuid(),
+  priceIdr: z.number().int().min(0).max(999999999).optional(),
+  manualStock: z.number().int().min(0).max(999999).optional(),
+  isActive: z.boolean().optional(),
+  deliveryEta: z.string().trim().max(80).optional(),
+  deliveryRules: z.string().trim().max(1000).optional(),
+  description: z.string().trim().max(2000).optional(),
+});
+
+export async function PATCH(request: Request) {
+  const admin = await requireAdmin(request);
+  if (!admin) return NextResponse.json({ error: 'Akses admin ditolak.' }, { status: 401 });
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'JSON tidak valid.' }, { status: 400 });
+  }
+
+  const parsed = updateProductSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || 'Data pembaruan produk tidak valid.' },
+      { status: 400 }
+    );
+  }
+
+  const d = parsed.data;
+  const patch: Record<string, unknown> = {};
+  if (d.priceIdr !== undefined) patch.price_idr = d.priceIdr;
+  if (d.manualStock !== undefined) patch.manual_stock = d.manualStock;
+  if (d.isActive !== undefined) patch.is_active = d.isActive;
+  if (d.deliveryEta !== undefined) patch.delivery_eta = d.deliveryEta;
+  if (d.deliveryRules !== undefined) patch.delivery_rules = d.deliveryRules;
+  if (d.description !== undefined) patch.description = d.description;
+
+  if (Object.keys(patch).length === 0) {
+    return NextResponse.json({ error: 'Tidak ada field yang diubah.' }, { status: 400 });
+  }
+
+  const supabase = getSupabaseAdminClient();
+  const { error } = await supabase.from('products').update(patch).eq('id', d.id);
+  if (error) {
+    return NextResponse.json({ error: 'Gagal memperbarui produk.' }, { status: 500 });
+  }
+
+  return NextResponse.json({ ok: true });
+}
+

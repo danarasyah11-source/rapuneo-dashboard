@@ -154,7 +154,7 @@ export default function OrderTrackerClient({
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            placeholder="Contoh: 081234567890 atau nama@email.com"
+            placeholder="0812xxxx / nama@email.com"
             value={buyerContact}
             onChange={(e) => setBuyerContact(e.target.value)}
             className="field-input"

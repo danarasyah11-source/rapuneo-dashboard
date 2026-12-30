@@ -313,7 +313,7 @@ export default function CheckoutForm({
           aria-describedby="buyer-contact-hint"
           value={buyerContact}
           onChange={(e) => setBuyerContact(e.target.value)}
-          placeholder="Contoh: 081234567890 atau nama@email.com"
+          placeholder="0812xxxx / nama@email.com"
           className="field-input"
         />
       </div>

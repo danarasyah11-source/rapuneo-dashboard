@@ -33,10 +33,24 @@ interface AdminProduct {
   id: string;
   slug: string;
   name: string;
+  description?: string;
+  delivery_eta?: string;
   fulfillment_type: 'auto_stock' | 'manual_queue';
   price_idr: number;
   manual_stock: number;
+  is_active: boolean;
+  categories?: { name?: string; slug?: string } | null;
   digitalCounts: { available: number; reserved: number; sold: number };
+}
+
+function slugifyName(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .slice(0, 64);
 }
 
 function formatIdr(value: number) {
@@ -54,7 +68,7 @@ export default function AdminClient() {
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [notice, setNotice] = useState('');
-  const [tab, setTab] = useState<'orders' | 'logs' | 'stock' | 'settings'>('orders');
+  const [tab, setTab] = useState<'orders' | 'products' | 'logs' | 'stock' | 'settings'>('orders');
 
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [logs, setLogs] = useState<AdminLog[]>([]);
@@ -67,6 +81,17 @@ export default function AdminClient() {
   const [selectedProdId, setSelectedProdId] = useState('');
   const [stockLines, setStockLines] = useState('');
   const [loadingData, setLoadingData] = useState(false);
+
+  // Add Product form state
+  const [prodName, setProdName] = useState('');
+  const [prodSlug, setProdSlug] = useState('');
+  const [prodCatName, setProdCatName] = useState('Robux & Gift Card');
+  const [prodType, setProdType] = useState<'auto_stock' | 'manual_queue'>('auto_stock');
+  const [prodPrice, setProdPrice] = useState('15000');
+  const [prodManualStock, setProdManualStock] = useState('10');
+  const [prodEta, setProdEta] = useState('Otomatis Instan');
+  const [prodDesc, setProdDesc] = useState('');
+  const [creatingProd, setCreatingProd] = useState(false);
 
   const supabase = getSupabaseBrowserClient();
 
@@ -117,10 +142,8 @@ export default function AdminClient() {
       setLogs(logJson.logs || []);
       const prods = prodJson.products || [];
       setProducts(prods);
-      if (!selectedProdId) {
-        const autoProd = prods.find((p) => p.fulfillment_type === 'auto_stock');
-        if (autoProd) setSelectedProdId(autoProd.id);
-      }
+      const autoProd = prods.find((p) => p.fulfillment_type === 'auto_stock');
+      setSelectedProdId((prev) => prev || (autoProd ? autoProd.id : ''));
       if (setJson.settings) {
         setStoreOpen(setJson.settings.store_open ?? true);
         setPaymentMode(setJson.settings.payment_mode || 'auto_gateway');
@@ -219,6 +242,81 @@ export default function AdminClient() {
       return;
     }
     setNotice('Pengaturan toko & mode pembayaran tersimpan.');
+  }
+
+  async function handleCreateProduct(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!token) return;
+    setNotice('');
+    setAuthError('');
+    const finalSlug = slugifyName(prodSlug || prodName);
+    const finalCatSlug = slugifyName(prodCatName) || 'robux-gift';
+    const priceIdr = Math.max(0, Math.round(Number(prodPrice) || 0));
+    const manualStock = Math.max(0, Math.round(Number(prodManualStock) || 0));
+
+    if (!finalSlug) {
+      setAuthError('Slug produk tidak valid. Gunakan huruf kecil, angka, dan tanda hubung.');
+      return;
+    }
+
+    setCreatingProd(true);
+    try {
+      const res = await fetch('/api/admin/products', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: prodName.trim(),
+          slug: finalSlug,
+          categorySlug: finalCatSlug,
+          categoryName: prodCatName.trim() || 'Robux & Gift Card',
+          fulfillmentType: prodType,
+          requiresRobloxUsername: prodType === 'manual_queue',
+          priceIdr,
+          manualStock: prodType === 'manual_queue' ? manualStock : 0,
+          deliveryEta: prodEta.trim() || (prodType === 'auto_stock' ? 'Otomatis Instan' : '5 - 30 Menit'),
+          description: prodDesc.trim(),
+        }),
+      });
+      const json = (await res.json()) as { error?: string; product?: { name: string } };
+      if (!res.ok) {
+        setAuthError(json.error || 'Gagal menambahkan produk.');
+        return;
+      }
+      setProdName('');
+      setProdSlug('');
+      setProdDesc('');
+      setNotice(`Produk "${json.product?.name || finalSlug}" berhasil ditambahkan.`);
+      await loadAll(token);
+    } finally {
+      setCreatingProd(false);
+    }
+  }
+
+  async function handlePatchProduct(
+    productId: string,
+    patch: { isActive?: boolean; priceIdr?: number; manualStock?: number }
+  ) {
+    if (!token) return;
+    setNotice('');
+    setAuthError('');
+    const res = await fetch('/api/admin/products', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ id: productId, ...patch }),
+    });
+    const json = (await res.json()) as { error?: string };
+    if (!res.ok) {
+      setAuthError(json.error || 'Gagal memperbarui produk.');
+      return;
+    }
+    setNotice('Produk berhasil diperbarui.');
+    await loadAll(token);
   }
 
   if (!supabase) {
@@ -328,8 +426,9 @@ export default function AdminClient() {
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
         {[
           { key: 'orders', label: `Pesanan (${orders.length})` },
-          { key: 'logs', label: `Log Insiden (${logs.length})` },
+          { key: 'products', label: `Produk (${products.length})` },
           { key: 'stock', label: 'Stok Kode' },
+          { key: 'logs', label: `Log Insiden (${logs.length})` },
           { key: 'settings', label: 'Pengaturan' },
         ].map((item) => (
           <button
@@ -349,87 +448,317 @@ export default function AdminClient() {
 
       {tab === 'orders' && (
         <div className="space-y-3">
-          {orders.map((o) => {
-            const meta = getOrderStatusMeta(o.status);
-            return (
-              <article key={o.id} className="glass-card rounded-2xl p-4 border border-slate-800 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-sm font-extrabold text-white">#{o.order_code}</p>
+          {orders.length === 0 ? (
+            <div className="glass-card rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-800">
+              Belum ada pesanan masuk.
+            </div>
+          ) : (
+            orders.map((o) => {
+              const meta = getOrderStatusMeta(o.status);
+              return (
+                <article key={o.id} className="glass-card rounded-2xl p-4 border border-slate-800 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-extrabold text-white">#{o.order_code}</p>
+                      <p className="text-xs text-slate-400">
+                        {o.product_name_snapshot} ({o.qty}x) • {formatIdr(o.total_idr)}
+                      </p>
+                    </div>
+                    <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${meta.badgeClass}`}>
+                      {meta.label}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-300">
+                    Kontak: <strong>{o.buyer_contact}</strong>
+                    {o.roblox_username ? ` • Roblox: ${o.roblox_username}` : ''} • Tipe:{' '}
+                    <strong>{o.fulfillment_type_snapshot}</strong>
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {o.status === 'pending_payment' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleOrderAction(o.id, 'verify_manual_payment')}
+                          className="min-h-[40px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
+                        >
+                          Verifikasi Lunas Manual
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOrderAction(o.id, 'cancel_order')}
+                          className="min-h-[40px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-300 text-xs font-bold"
+                        >
+                          Batalkan &amp; Lepas Stok
+                        </button>
+                      </>
+                    )}
+                    {(o.status === 'paid_pending_admin' || o.status === 'paid_needs_review') && (
+                      <button
+                        type="button"
+                        onClick={() => handleOrderAction(o.id, 'complete_manual_queue')}
+                        className="min-h-[40px] px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
+                      >
+                        Tandai Selesai
+                      </button>
+                    )}
+                  </div>
+                </article>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {tab === 'products' && (
+        <div className="space-y-4">
+          <form onSubmit={handleCreateProduct} className="glass-card rounded-2xl p-4 sm:p-5 border border-slate-800 space-y-4">
+            <h2 className="text-sm font-extrabold text-white">Tambah Produk Roblox Baru</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label htmlFor="prod-name" className="block text-xs font-bold text-slate-300">
+                  Nama Produk <span className="text-rose-400">*</span>
+                </label>
+                <input
+                  id="prod-name"
+                  type="text"
+                  required
+                  value={prodName}
+                  onChange={(e) => setProdName(e.target.value)}
+                  placeholder="Contoh: Roblox Gift Card 200 Robux"
+                  className="field-input"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="prod-slug" className="block text-xs font-bold text-slate-300">
+                  Slug URL (opsional)
+                </label>
+                <input
+                  id="prod-slug"
+                  type="text"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={prodSlug}
+                  onChange={(e) => setProdSlug(e.target.value)}
+                  placeholder={slugifyName(prodName) || 'otomatis-dari-nama'}
+                  className="field-input"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="prod-cat" className="block text-xs font-bold text-slate-300">
+                  Kategori
+                </label>
+                <input
+                  id="prod-cat"
+                  type="text"
+                  required
+                  value={prodCatName}
+                  onChange={(e) => setProdCatName(e.target.value)}
+                  placeholder="Robux & Gift Card"
+                  className="field-input"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="prod-price" className="block text-xs font-bold text-slate-300">
+                  Harga (IDR) <span className="text-rose-400">*</span>
+                </label>
+                <input
+                  id="prod-price"
+                  type="number"
+                  min={0}
+                  required
+                  inputMode="numeric"
+                  value={prodPrice}
+                  onChange={(e) => setProdPrice(e.target.value)}
+                  className="field-input"
+                />
+              </div>
+            </div>
+
+            <fieldset className="space-y-2">
+              <legend className="text-xs font-bold text-slate-300">Tipe Pengiriman</legend>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-700 bg-slate-900/70 text-xs cursor-pointer">
+                  <input
+                    type="radio"
+                    name="prodType"
+                    value="auto_stock"
+                    checked={prodType === 'auto_stock'}
+                    onChange={() => {
+                      setProdType('auto_stock');
+                      setProdEta('Otomatis Instan');
+                    }}
+                    className="mt-0.5 accent-emerald-500"
+                  />
+                  <span>
+                    <strong className="block text-white">auto_stock</strong>
+                    <span className="text-slate-400">Kode/akun otomatis terbuka setelah lunas.</span>
+                  </span>
+                </label>
+                <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-700 bg-slate-900/70 text-xs cursor-pointer">
+                  <input
+                    type="radio"
+                    name="prodType"
+                    value="manual_queue"
+                    checked={prodType === 'manual_queue'}
+                    onChange={() => {
+                      setProdType('manual_queue');
+                      setProdEta('5 - 30 Menit');
+                    }}
+                    className="mt-0.5 accent-indigo-500"
+                  />
+                  <span>
+                    <strong className="block text-white">manual_queue</strong>
+                    <span className="text-slate-400">Wajib Username Roblox, antrean admin.</span>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {prodType === 'manual_queue' && (
+                <div className="space-y-1.5">
+                  <label htmlFor="prod-manual-stock" className="block text-xs font-bold text-slate-300">
+                    Stok Awal (manual_queue)
+                  </label>
+                  <input
+                    id="prod-manual-stock"
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    value={prodManualStock}
+                    onChange={(e) => setProdManualStock(e.target.value)}
+                    className="field-input"
+                  />
+                </div>
+              )}
+              <div className="space-y-1.5">
+                <label htmlFor="prod-eta" className="block text-xs font-bold text-slate-300">
+                  Estimasi Pengiriman
+                </label>
+                <input
+                  id="prod-eta"
+                  type="text"
+                  value={prodEta}
+                  onChange={(e) => setProdEta(e.target.value)}
+                  className="field-input"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="prod-desc" className="block text-xs font-bold text-slate-300">
+                Deskripsi Singkat
+              </label>
+              <textarea
+                id="prod-desc"
+                rows={2}
+                value={prodDesc}
+                onChange={(e) => setProdDesc(e.target.value)}
+                placeholder="Aturan singkat / isi paket produk..."
+                className="field-input"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={creatingProd}
+              className="min-h-[48px] px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-sm font-bold"
+            >
+              {creatingProd ? 'Menyimpan...' : 'Simpan Produk Baru'}
+            </button>
+          </form>
+
+          <div className="space-y-2.5">
+            {products.length === 0 ? (
+              <div className="glass-card rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-800">
+                Belum ada produk di katalog.
+              </div>
+            ) : (
+              products.map((p) => (
+                <article key={p.id} className="glass-card rounded-2xl p-4 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-extrabold text-white truncate">{p.name}</p>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                          p.is_active
+                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                            : 'bg-slate-800 text-slate-400 border-slate-700'
+                        }`}
+                      >
+                        {p.is_active ? 'Aktif' : 'Nonaktif'}
+                      </span>
+                    </div>
                     <p className="text-xs text-slate-400">
-                      {o.product_name_snapshot} ({o.qty}x) • {formatIdr(o.total_idr)}
+                      {formatIdr(p.price_idr)} • {p.fulfillment_type} •{' '}
+                      {p.fulfillment_type === 'auto_stock'
+                        ? `Ready: ${p.digitalCounts.available} (Reserved: ${p.digitalCounts.reserved}, Sold: ${p.digitalCounts.sold})`
+                        : `Stok manual: ${p.manual_stock}`}
                     </p>
                   </div>
-                  <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${meta.badgeClass}`}>
-                    {meta.label}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-300">
-                  Kontak: <strong>{o.buyer_contact}</strong>
-                  {o.roblox_username ? ` • Roblox: ${o.roblox_username}` : ''} • Tipe:{' '}
-                  <strong>{o.fulfillment_type_snapshot}</strong>
-                </p>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {o.status === 'pending_payment' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleOrderAction(o.id, 'verify_manual_payment')}
-                        className="min-h-[40px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold"
-                      >
-                        Verifikasi Lunas Manual
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleOrderAction(o.id, 'cancel_order')}
-                        className="min-h-[40px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-300 text-xs font-bold"
-                      >
-                        Batalkan &amp; Lepas Stok
-                      </button>
-                    </>
-                  )}
-                  {(o.status === 'paid_pending_admin' || o.status === 'paid_needs_review') && (
-                    <button
-                      type="button"
-                      onClick={() => handleOrderAction(o.id, 'complete_manual_queue')}
-                      className="min-h-[40px] px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
-                    >
-                      Tandai Selesai
-                    </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
+                  <button
+                    type="button"
+                    onClick={() => handlePatchProduct(p.id, { isActive: !p.is_active })}
+                    className={`min-h-[40px] px-3 rounded-xl text-xs font-bold border shrink-0 ${
+                      p.is_active
+                        ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border-slate-700'
+                        : 'bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border-emerald-500/40'
+                    }`}
+                  >
+                    {p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                  </button>
+                </article>
+              ))
+            )}
+          </div>
         </div>
       )}
 
       {tab === 'logs' && (
         <div className="space-y-2.5">
-          {logs.map((l) => (
-            <div
-              key={l.id}
-              className={`rounded-2xl border p-3.5 text-xs space-y-1 ${
-                l.severity === 'error'
-                  ? 'bg-rose-500/10 border-rose-500/35 text-rose-100'
-                  : l.severity === 'warning'
-                    ? 'bg-amber-500/10 border-amber-500/35 text-amber-100'
-                    : 'bg-slate-900 border-slate-800 text-slate-200'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 font-bold">
-                <span>{l.event_type} {l.order_code ? `• #${l.order_code}` : ''}</span>
-                <span className="text-[10px] opacity-75">
-                  {new Date(l.created_at).toLocaleString('id-ID')}
-                </span>
-              </div>
-              <p>{l.message}</p>
+          {logs.length === 0 ? (
+            <div className="glass-card rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-800">
+              Belum ada log insiden fulfillment.
             </div>
-          ))}
+          ) : (
+            logs.map((l) => (
+              <div
+                key={l.id}
+                className={`rounded-2xl border p-3.5 text-xs space-y-1 ${
+                  l.severity === 'error'
+                    ? 'bg-rose-500/10 border-rose-500/35 text-rose-100'
+                    : l.severity === 'warning'
+                      ? 'bg-amber-500/10 border-amber-500/35 text-amber-100'
+                      : 'bg-slate-900 border-slate-800 text-slate-200'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 font-bold">
+                  <span>{l.event_type} {l.order_code ? `• #${l.order_code}` : ''}</span>
+                  <span className="text-[10px] opacity-75">
+                    {new Date(l.created_at).toLocaleString('id-ID')}
+                  </span>
+                </div>
+                <p>{l.message}</p>
+              </div>
+            ))
+          )}
         </div>
       )}
 
       {tab === 'stock' && (
+        products.filter((p) => p.fulfillment_type === 'auto_stock').length === 0 ? (
+          <div className="glass-card rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-800 space-y-2">
+            <p>Belum ada produk bertipe <strong>auto_stock</strong>.</p>
+            <button
+              type="button"
+              onClick={() => setTab('products')}
+              className="min-h-[40px] px-4 rounded-xl bg-indigo-600 text-white text-xs font-bold"
+            >
+              Tambah Produk di Tab Produk
+            </button>
+          </div>
+        ) : (
         <form onSubmit={handleBulkAddStock} className="glass-card rounded-2xl p-4 sm:p-5 border border-slate-800 space-y-4">
           <div className="space-y-1.5">
             <label htmlFor="stock-product" className="block text-xs font-bold text-slate-300">
@@ -471,6 +800,7 @@ export default function AdminClient() {
             Tambahkan Stok Rahasia
           </button>
         </form>
+        )
       )}
 
       {tab === 'settings' && (

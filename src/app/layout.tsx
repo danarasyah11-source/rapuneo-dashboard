@@ -21,14 +21,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
-      </head>
       <body className="font-sans antialiased flex flex-col min-h-dvh">
         <Navbar />
         <main className="flex-1 w-full max-w-5xl mx-auto px-4 py-5 sm:px-6 sm:py-7">
