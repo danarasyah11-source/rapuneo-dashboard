@@ -1,0 +1,57 @@
+import CatalogClient, { type PublicProduct } from '@/components/CatalogClient';
+import { getSupabaseAdminClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
+import { getActivePaymentMode, getConfiguredProviderName } from '@/lib/payments';
+
+export const dynamic = 'force-dynamic';
+
+export default async function HomePage() {
+  if (!isSupabaseServerConfigured()) {
+    return (
+      <CatalogClient
+        initialProducts={[]}
+        configured={false}
+        storeOpen={true}
+        paymentMode={getActivePaymentMode()}
+        paymentProvider={getConfiguredProviderName()}
+      />
+    );
+  }
+
+  try {
+    const supabase = getSupabaseAdminClient();
+    const [{ data: products }, { data: settings }] = await Promise.all([
+      supabase.rpc('get_public_catalog'),
+      supabase
+        .from('store_settings')
+        .select('store_open, payment_mode')
+        .eq('id', 1)
+        .maybeSingle(),
+    ]);
+
+    const effectiveMode =
+      (settings?.payment_mode as 'auto_gateway' | 'manual_qris' | undefined) ||
+      getActivePaymentMode();
+
+    return (
+      <CatalogClient
+        initialProducts={Array.isArray(products) ? (products as PublicProduct[]) : []}
+        configured={true}
+        storeOpen={settings?.store_open ?? true}
+        paymentMode={effectiveMode}
+        paymentProvider={
+          effectiveMode === 'manual_qris' ? 'manual' : getConfiguredProviderName()
+        }
+      />
+    );
+  } catch {
+    return (
+      <CatalogClient
+        initialProducts={[]}
+        configured={false}
+        storeOpen={true}
+        paymentMode={getActivePaymentMode()}
+        paymentProvider={getConfiguredProviderName()}
+      />
+    );
+  }
+}
