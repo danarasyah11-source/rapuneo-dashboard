@@ -4,16 +4,57 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
+  ArrowRight,
+  Clock,
   Heart,
   LogOut,
   PackageSearch,
   Save,
   ShieldCheck,
   ShoppingCart,
+  Store,
   UserCircle2,
+  Wallet,
 } from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { useApp } from '@/components/AppContext';
+import { formatIDR } from '@/lib/format';
+
+interface SellerProfileState {
+  userId: string;
+  shopName: string;
+  shopSlug: string;
+  description: string;
+  waNumber: string;
+  robloxUsername: string;
+  status: 'pending' | 'approved' | 'rejected' | 'suspended';
+  rejectionReason: string;
+  approvedAt: string | null;
+}
+
+interface WalletSummaryState {
+  availableBalance: number;
+  payoutPendingBalance: number;
+  escrowOrdersCount: number;
+}
+
+function slugifyShopName(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60);
+}
+
+function normalizeWa62(input: string): string {
+  const digits = input.replace(/\D/g, '');
+  if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+  if (digits.startsWith('8')) return `62${digits}`;
+  return digits;
+}
 
 export default function AccountClient() {
   const supabase = getSupabaseBrowserClient();
@@ -44,13 +85,135 @@ export default function AccountClient() {
   const [editPhone, setEditPhone] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
 
+  const [walletSummary, setWalletSummary] = useState<WalletSummaryState | null>(null);
+  const [sellerProfile, setSellerProfile] = useState<SellerProfileState | null>(null);
+  const [loadingExtra, setLoadingExtra] = useState(false);
+  const [showSellerForm, setShowSellerForm] = useState(false);
+  const [shopName, setShopName] = useState('');
+  const [shopSlug, setShopSlug] = useState('');
+  const [shopWa, setShopWa] = useState('');
+  const [shopRoblox, setShopRoblox] = useState('');
+  const [shopDesc, setShopDesc] = useState('');
+  const [sellerSubmitting, setSellerSubmitting] = useState(false);
+  const [sellerError, setSellerError] = useState('');
+
   useEffect(() => {
     if (profile) {
       setEditName(profile.displayName || '');
       setEditRoblox(profile.robloxUsername || '');
       setEditPhone(profile.phoneOrWa || '');
+      setShopRoblox((prev) => prev || profile.robloxUsername || '');
+      setShopWa((prev) => prev || normalizeWa62(profile.phoneOrWa || ''));
     }
   }, [profile]);
+
+  useEffect(() => {
+    if (!accessToken) {
+      setWalletSummary(null);
+      setSellerProfile(null);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingExtra(true);
+    const headers = { Authorization: `Bearer ${accessToken}` };
+
+    Promise.all([
+      fetch('/api/buyer/wallet', { headers }),
+      fetch('/api/seller/profile', { headers }),
+    ])
+      .then(async ([wRes, sRes]) => {
+        if (cancelled) return;
+        if (wRes.ok) {
+          const wj = (await wRes.json()) as {
+            availableBalance?: number;
+            payoutPendingBalance?: number;
+            escrowOrders?: unknown[];
+          };
+          setWalletSummary({
+            availableBalance: Number(wj.availableBalance || 0),
+            payoutPendingBalance: Number(wj.payoutPendingBalance || 0),
+            escrowOrdersCount: Array.isArray(wj.escrowOrders) ? wj.escrowOrders.length : 0,
+          });
+        }
+        if (sRes.ok) {
+          const sj = (await sRes.json()) as { seller?: SellerProfileState | null };
+          const s = sj.seller || null;
+          setSellerProfile(s);
+          if (s) {
+            setShopName(s.shopName);
+            setShopSlug(s.shopSlug);
+            setShopWa(s.waNumber);
+            setShopRoblox(s.robloxUsername || '');
+            setShopDesc(s.description || '');
+          }
+        }
+      })
+      .catch(() => {
+        // Non-blocking fallback
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingExtra(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken]);
+
+  async function handleSellerSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!accessToken) return;
+    setSellerError('');
+
+    const finalSlug = slugifyShopName(shopSlug || shopName);
+    const normalizedWa = normalizeWa62(shopWa);
+    if (finalSlug.length < 2) {
+      setSellerError('Slug toko minimal 2 karakter (huruf kecil, angka, tanda hubung).');
+      return;
+    }
+    if (!/^62[0-9]{8,15}$/.test(normalizedWa)) {
+      setSellerError('Nomor WhatsApp toko harus valid (contoh: 0812xxxx atau 62812xxxx).');
+      return;
+    }
+
+    setSellerSubmitting(true);
+    try {
+      const res = await fetch('/api/seller/profile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          shopName: shopName.trim(),
+          shopSlug: finalSlug,
+          waNumber: normalizedWa,
+          robloxUsername: shopRoblox.trim(),
+          description: shopDesc.trim(),
+        }),
+      });
+      const j = (await res.json()) as { seller?: SellerProfileState; error?: string };
+      if (!res.ok || !j.seller) {
+        setSellerError(j.error || 'Gagal mengirim pengajuan toko.');
+        return;
+      }
+      setSellerProfile(j.seller);
+      setShopSlug(j.seller.shopSlug);
+      setShopWa(j.seller.waNumber);
+      setShowSellerForm(false);
+      await refreshBuyerData();
+      showToast(
+        j.seller.status === 'pending'
+          ? 'Pengajuan toko terkirim, menunggu persetujuan Admin'
+          : 'Data toko berhasil diperbarui'
+      );
+    } catch {
+      setSellerError('Koneksi bermasalah. Coba ulangi.');
+    } finally {
+      setSellerSubmitting(false);
+    }
+  }
 
   async function handleAuthSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -354,6 +517,271 @@ export default function AccountClient() {
           <div className="text-xs text-slate-400">Transaksi</div>
         </Link>
       </div>
+
+      {/* Dompet & Saldo Escrow */}
+      <section className="glass-card rounded-3xl p-5 border border-slate-800 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+            <Wallet className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+            <span>Dompet &amp; Saldo</span>
+          </h2>
+          {walletSummary && walletSummary.escrowOrdersCount > 0 && (
+            <span className="text-[11px] font-bold text-indigo-300 tabular-nums">
+              {walletSummary.escrowOrdersCount} transaksi escrow
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="rounded-2xl bg-slate-950/80 border border-slate-800 p-3 space-y-0.5">
+            <div className="text-[11px] text-slate-400 font-semibold">Saldo Siap Ditarik</div>
+            <div className="text-base font-extrabold text-emerald-400 tabular-nums">
+              {loadingExtra && !walletSummary ? '...' : formatIDR(walletSummary?.availableBalance || 0)}
+            </div>
+          </div>
+          <div className="rounded-2xl bg-slate-950/80 border border-slate-800 p-3 space-y-0.5">
+            <div className="text-[11px] text-slate-400 font-semibold">Sedang Diproses</div>
+            <div className="text-base font-extrabold text-amber-300 tabular-nums">
+              {loadingExtra && !walletSummary ? '...' : formatIDR(walletSummary?.payoutPendingBalance || 0)}
+            </div>
+          </div>
+        </div>
+        <p className="text-[11px] text-slate-400 leading-relaxed">
+          Hasil penjualan toko masuk ke saldo setelah transaksi selesai. Pencairan ke rekening akan ditambahkan di tahap berikutnya.
+        </p>
+      </section>
+
+      {/* Toko / Penjual Saya */}
+      <section className="glass-card rounded-3xl p-5 border border-slate-800 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+            <Store className="w-4 h-4 text-indigo-400" aria-hidden="true" />
+            <span>Toko / Penjual Saya</span>
+          </h2>
+          {sellerProfile && (
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                sellerProfile.status === 'approved'
+                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                  : sellerProfile.status === 'pending'
+                    ? 'bg-amber-500/15 text-amber-200 border-amber-500/35'
+                    : 'bg-rose-500/15 text-rose-300 border-rose-500/35'
+              }`}
+            >
+              {sellerProfile.status === 'approved'
+                ? 'Toko Aktif'
+                : sellerProfile.status === 'pending'
+                  ? 'Menunggu Review'
+                  : sellerProfile.status === 'rejected'
+                    ? 'Ditolak'
+                    : 'Disuspend'}
+            </span>
+          )}
+        </div>
+
+        {sellerError && (
+          <div role="alert" className="rounded-xl bg-rose-500/15 border border-rose-500/30 p-3 text-xs text-rose-200 flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{sellerError}</span>
+          </div>
+        )}
+
+        {sellerProfile?.status === 'approved' && !showSellerForm && (
+          <div className="space-y-3">
+            <div className="rounded-2xl bg-slate-950/80 border border-slate-800 p-3.5 space-y-1">
+              <div className="text-sm font-extrabold text-white">{sellerProfile.shopName}</div>
+              <div className="text-xs text-slate-400">
+                /{sellerProfile.shopSlug} • WA: {sellerProfile.waNumber}
+              </div>
+              {sellerProfile.description && (
+                <p className="text-xs text-slate-300 pt-1">{sellerProfile.description}</p>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/penjual"
+                className="flex-1 min-h-[46px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2"
+              >
+                <Store className="w-4 h-4" aria-hidden="true" />
+                <span>Buka Dashboard Penjual</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+              <button
+                type="button"
+                onClick={() => setShowSellerForm(true)}
+                className="min-h-[46px] px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
+              >
+                Edit Info
+              </button>
+            </div>
+          </div>
+        )}
+
+        {sellerProfile?.status === 'pending' && !showSellerForm && (
+          <div className="space-y-3">
+            <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3.5 flex items-start gap-2.5 text-xs text-amber-100">
+              <Clock className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" aria-hidden="true" />
+              <div className="space-y-1">
+                <p className="font-bold">Pengajuan toko &ldquo;{sellerProfile.shopName}&rdquo; sedang ditinjau Admin.</p>
+                <p className="text-amber-100/80">Kamu akan mendapat notifikasi begitu toko disetujui.</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowSellerForm(true)}
+              className="min-h-[40px] px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer"
+            >
+              Ubah Data Pengajuan
+            </button>
+          </div>
+        )}
+
+        {sellerProfile?.status === 'rejected' && !showSellerForm && (
+          <div className="space-y-3">
+            <div className="rounded-2xl bg-rose-500/10 border border-rose-500/30 p-3.5 space-y-1 text-xs text-rose-100">
+              <p className="font-bold">Pengajuan toko ditolak</p>
+              <p className="text-rose-200/90">
+                Alasan: {sellerProfile.rejectionReason || 'Data toko perlu diperbaiki sebelum diajukan ulang.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowSellerForm(true)}
+              className="w-full min-h-[44px] px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer"
+            >
+              Perbaiki &amp; Ajukan Ulang Toko
+            </button>
+          </div>
+        )}
+
+        {sellerProfile?.status === 'suspended' && (
+          <div className="rounded-2xl bg-rose-500/10 border border-rose-500/30 p-3.5 space-y-1 text-xs text-rose-100">
+            <p className="font-bold">Toko sedang disuspend oleh Admin</p>
+            <p className="text-rose-200/90">
+              {sellerProfile.rejectionReason || 'Hubungi Admin melalui menu Pesan untuk informasi lebih lanjut.'}
+            </p>
+          </div>
+        )}
+
+        {!sellerProfile && !showSellerForm && (
+          <div className="space-y-3">
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Punya produk digital Roblox untuk dijual? Ajukan pembukaan toko langsung dari akun ini (tanpa daftar ulang). Pengajuan akan direview Admin terlebih dahulu.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowSellerForm(true)}
+              className="w-full min-h-[46px] px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Store className="w-4 h-4" aria-hidden="true" />
+              <span>Ajukan Buka Toko</span>
+            </button>
+          </div>
+        )}
+
+        {showSellerForm && sellerProfile?.status !== 'suspended' && (
+          <form onSubmit={handleSellerSubmit} className="space-y-3 pt-1">
+            <div className="space-y-1">
+              <label htmlFor="shop-name" className="block text-xs font-bold text-slate-300">
+                Nama Toko <span className="text-rose-400">*</span>
+              </label>
+              <input
+                id="shop-name"
+                type="text"
+                required
+                minLength={2}
+                maxLength={60}
+                value={shopName}
+                onChange={(e) => setShopName(e.target.value)}
+                placeholder="Contoh: Toko Robux Raka"
+                className="field-input"
+              />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="shop-slug" className="block text-xs font-bold text-slate-300">
+                Slug Toko (huruf kecil, angka, tanda hubung)
+              </label>
+              <input
+                id="shop-slug"
+                type="text"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={shopSlug}
+                onChange={(e) => setShopSlug(e.target.value)}
+                placeholder={slugifyShopName(shopName) || 'toko-robux-raka'}
+                className="field-input"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label htmlFor="shop-wa" className="block text-xs font-bold text-slate-300">
+                  WhatsApp Toko <span className="text-rose-400">*</span>
+                </label>
+                <input
+                  id="shop-wa"
+                  type="tel"
+                  required
+                  value={shopWa}
+                  onChange={(e) => setShopWa(e.target.value)}
+                  placeholder="0812xxxx atau 62812xxxx"
+                  className="field-input"
+                />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="shop-roblox" className="block text-xs font-bold text-slate-300">
+                  Username Roblox (opsional)
+                </label>
+                <input
+                  id="shop-roblox"
+                  type="text"
+                  value={shopRoblox}
+                  onChange={(e) => setShopRoblox(e.target.value)}
+                  placeholder="3-20 karakter"
+                  className="field-input"
+                />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="shop-desc" className="block text-xs font-bold text-slate-300">
+                Deskripsi Singkat Toko
+              </label>
+              <textarea
+                id="shop-desc"
+                rows={2}
+                maxLength={500}
+                value={shopDesc}
+                onChange={(e) => setShopDesc(e.target.value)}
+                placeholder="Ceritakan produk Roblox yang kamu jual..."
+                className="field-input"
+              />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="submit"
+                disabled={sellerSubmitting}
+                className="flex-1 min-h-[46px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-sm font-bold cursor-pointer"
+              >
+                {sellerSubmitting
+                  ? 'Mengirim...'
+                  : sellerProfile?.status === 'approved'
+                    ? 'Simpan Info Toko'
+                    : sellerProfile?.status === 'rejected'
+                      ? 'Ajukan Ulang Toko'
+                      : 'Kirim Pengajuan Toko'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSellerForm(false);
+                  setSellerError('');
+                }}
+                className="min-h-[46px] px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer"
+              >
+                Batal
+              </button>
+            </div>
+          </form>
+        )}
+      </section>
 
       <form onSubmit={handleSaveProfile} className="glass-card rounded-3xl p-5 border border-slate-800 space-y-3">
         <h2 className="text-sm font-extrabold text-white">Edit Profil Pembeli</h2>

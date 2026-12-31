@@ -19,6 +19,8 @@ export interface BuyerProfile {
   robloxUsername: string;
   phoneOrWa: string;
   isAdmin?: boolean;
+  sellerStatus?: 'pending' | 'approved' | 'rejected' | 'suspended' | null;
+  shopName?: string;
 }
 
 export interface CartItem {

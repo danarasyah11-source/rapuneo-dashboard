@@ -91,6 +91,31 @@ export async function POST(request: Request) {
     settings?.wa_number || process.env.NEXT_PUBLIC_STORE_WA_FALLBACK || '6281234567890'
   );
 
+  const productIds = Array.from(new Set(cartRows.map((r) => String(r.product_id))));
+  const { data: prodMetaRows } = await supabase
+    .from('products')
+    .select('id, name, seller_id')
+    .in('id', productIds);
+
+  const productMetaMap = new Map<string, { name: string; sellerId: string | null }>();
+  const sellerIds = new Set<string>();
+  for (const p of prodMetaRows || []) {
+    const sId = p.seller_id ? String(p.seller_id) : null;
+    productMetaMap.set(String(p.id), { name: String(p.name || 'Produk'), sellerId: sId });
+    if (sId) sellerIds.add(sId);
+  }
+
+  const sellerStatusMap = new Map<string, string>();
+  if (sellerIds.size > 0) {
+    const { data: sellerRows } = await supabase
+      .from('seller_profiles')
+      .select('user_id, status')
+      .in('user_id', Array.from(sellerIds));
+    for (const s of sellerRows || []) {
+      sellerStatusMap.set(String(s.user_id), String(s.status));
+    }
+  }
+
   const createdOrders: Array<{
     orderCode: string;
     productName: string;
@@ -102,6 +127,19 @@ export async function POST(request: Request) {
   const errors: string[] = [];
 
   for (const row of cartRows) {
+    const prodMeta = productMetaMap.get(String(row.product_id));
+    const productSellerId = prodMeta?.sellerId || null;
+
+    if (productSellerId && productSellerId === buyer.userId) {
+      errors.push(`Kamu tidak bisa membeli produk milik tokomu sendiri (${prodMeta?.name || 'produk'}).`);
+      continue;
+    }
+
+    if (productSellerId && sellerStatusMap.get(productSellerId) !== 'approved') {
+      errors.push(`Toko untuk produk ${prodMeta?.name || 'ini'} sedang tidak aktif.`);
+      continue;
+    }
+
     const orderCode = generateOrderCode();
     const uniqueCode = generateUniqueCode(useManualFallback);
     const chosenRoblox = row.roblox_username || robloxUsername || null;
@@ -143,9 +181,15 @@ export async function POST(request: Request) {
       expires_at: string;
     };
 
-    // Link order to authenticated buyer & remove item from cart
+    // Link order to authenticated buyer & seller, then remove item from cart
     await Promise.all([
-      supabase.from('orders').update({ buyer_user_id: buyer.userId }).eq('id', order.order_id),
+      supabase
+        .from('orders')
+        .update({
+          buyer_user_id: buyer.userId,
+          seller_id: productSellerId,
+        })
+        .eq('id', order.order_id),
       supabase
         .from('buyer_cart_items')
         .delete()

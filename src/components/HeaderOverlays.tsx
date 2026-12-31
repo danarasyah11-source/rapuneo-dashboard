@@ -15,6 +15,7 @@ import {
   Send,
   ShieldCheck,
   ShoppingCart,
+  Store,
   Trash2,
   User,
   X,
@@ -252,6 +253,19 @@ export default function HeaderOverlays() {
                 <span className="truncate">{label}</span>
               </Link>
             ))}
+
+            {profile?.sellerStatus === 'approved' && (
+              <Link
+                href="/penjual"
+                onClick={closeOverlay}
+                className="min-h-[46px] px-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 flex items-center gap-3 text-sm font-bold text-emerald-200"
+              >
+                <Store className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+                <span className="truncate">
+                  Dashboard Penjual{profile.shopName ? ` (${profile.shopName})` : ''}
+                </span>
+              </Link>
+            )}
 
             <div className="pt-3 mt-3 border-t border-slate-800 space-y-1.5">
               <a

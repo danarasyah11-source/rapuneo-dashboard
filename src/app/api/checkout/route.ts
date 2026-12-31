@@ -51,11 +51,40 @@ export async function POST(request: Request) {
   const buyer = await getOptionalBuyer(request);
 
   try {
-    const { data: settings } = await supabase
-      .from('store_settings')
-      .select('store_open, payment_mode, wa_number, qris_url')
-      .eq('id', 1)
-      .maybeSingle();
+    const [{ data: settings }, { data: targetProduct }] = await Promise.all([
+      supabase
+        .from('store_settings')
+        .select('store_open, payment_mode, wa_number, qris_url')
+        .eq('id', 1)
+        .maybeSingle(),
+      supabase
+        .from('products')
+        .select('id, seller_id')
+        .eq('id', productId)
+        .maybeSingle(),
+    ]);
+
+    const productSellerId = targetProduct?.seller_id ? String(targetProduct.seller_id) : null;
+    if (productSellerId && buyer && productSellerId === buyer.userId) {
+      return NextResponse.json(
+        { error: 'Kamu tidak bisa membeli produk dari tokomu sendiri.' },
+        { status: 400 }
+      );
+    }
+
+    if (productSellerId) {
+      const { data: sellerRow } = await supabase
+        .from('seller_profiles')
+        .select('status')
+        .eq('user_id', productSellerId)
+        .maybeSingle();
+      if (!sellerRow || sellerRow.status !== 'approved') {
+        return NextResponse.json(
+          { error: 'Toko penjual produk ini sedang tidak aktif.' },
+          { status: 400 }
+        );
+      }
+    }
 
     const envMode = getActivePaymentMode();
     const dbMode = (settings?.payment_mode as 'auto_gateway' | 'manual_qris' | undefined) || envMode;
@@ -126,17 +155,27 @@ export async function POST(request: Request) {
       expires_at: string;
     };
 
-    if (buyer) {
+    const orderPatch: Record<string, unknown> = {};
+    if (buyer) orderPatch.buyer_user_id = buyer.userId;
+    if (productSellerId) orderPatch.seller_id = productSellerId;
+
+    if (Object.keys(orderPatch).length > 0 || buyer) {
       try {
-        await Promise.all([
-          supabase.from('orders').update({ buyer_user_id: buyer.userId }).eq('id', order.order_id),
-          supabase.from('buyer_notifications').insert({
-            user_id: buyer.userId,
-            order_id: order.order_id,
-            title: `Pesanan ${order.order_code} dibuat`,
-            body: `Selesaikan pembayaran Rp${order.total_idr.toLocaleString('id-ID')} untuk ${order.product_name}.`,
-          }),
-        ]);
+        const tasks: PromiseLike<unknown>[] = [];
+        if (Object.keys(orderPatch).length > 0) {
+          tasks.push(supabase.from('orders').update(orderPatch).eq('id', order.order_id));
+        }
+        if (buyer) {
+          tasks.push(
+            supabase.from('buyer_notifications').insert({
+              user_id: buyer.userId,
+              order_id: order.order_id,
+              title: `Pesanan ${order.order_code} dibuat`,
+              body: `Selesaikan pembayaran Rp${order.total_idr.toLocaleString('id-ID')} untuk ${order.product_name}.`,
+            })
+          );
+        }
+        await Promise.all(tasks);
       } catch {
         // Non-blocking
       }

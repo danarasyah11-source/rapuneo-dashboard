@@ -25,7 +25,7 @@ export async function GET(request: Request) {
   }
 
   const supabase = getSupabaseAdminClient();
-  const [{ data: profile }, { data: adminRow }] = await Promise.all([
+  const [{ data: profile }, { data: adminRow }, { data: sellerRow }] = await Promise.all([
     supabase
       .from('buyer_profiles')
       .select('user_id, display_name, roblox_username, phone_or_wa, created_at, updated_at')
@@ -36,7 +36,15 @@ export async function GET(request: Request) {
       .select('user_id')
       .eq('user_id', buyer.userId)
       .maybeSingle(),
+    supabase
+      .from('seller_profiles')
+      .select('status, shop_name')
+      .eq('user_id', buyer.userId)
+      .maybeSingle(),
   ]);
+
+  const sellerStatus = (sellerRow?.status as 'pending' | 'approved' | 'rejected' | 'suspended' | undefined) ?? null;
+  const shopName = sellerRow?.shop_name ? String(sellerRow.shop_name) : '';
 
   return NextResponse.json({
     profile: profile
@@ -47,6 +55,8 @@ export async function GET(request: Request) {
           robloxUsername: profile.roblox_username || '',
           phoneOrWa: profile.phone_or_wa || '',
           isAdmin: Boolean(adminRow),
+          sellerStatus,
+          shopName,
         }
       : {
           userId: buyer.userId,
@@ -55,6 +65,8 @@ export async function GET(request: Request) {
           robloxUsername: '',
           phoneOrWa: '',
           isAdmin: Boolean(adminRow),
+          sellerStatus,
+          shopName,
         },
   });
 }
@@ -83,19 +95,23 @@ export async function PATCH(request: Request) {
   const { displayName, robloxUsername, phoneOrWa } = parsed.data;
   const supabase = getSupabaseAdminClient();
 
-  const { data, error } = await supabase
-    .from('buyer_profiles')
-    .upsert(
-      {
-        user_id: buyer.userId,
-        display_name: displayName,
-        roblox_username: robloxUsername || null,
-        phone_or_wa: phoneOrWa || '',
-      },
-      { onConflict: 'user_id' }
-    )
-    .select('user_id, display_name, roblox_username, phone_or_wa')
-    .single();
+  const [{ data, error }, { data: adminRow }, { data: sellerRow }] = await Promise.all([
+    supabase
+      .from('buyer_profiles')
+      .upsert(
+        {
+          user_id: buyer.userId,
+          display_name: displayName,
+          roblox_username: robloxUsername || null,
+          phone_or_wa: phoneOrWa || '',
+        },
+        { onConflict: 'user_id' }
+      )
+      .select('user_id, display_name, roblox_username, phone_or_wa')
+      .single(),
+    supabase.from('admin_users').select('user_id').eq('user_id', buyer.userId).maybeSingle(),
+    supabase.from('seller_profiles').select('status, shop_name').eq('user_id', buyer.userId).maybeSingle(),
+  ]);
 
   if (error || !data) {
     return NextResponse.json({ error: 'Gagal menyimpan profil.' }, { status: 500 });
@@ -108,6 +124,9 @@ export async function PATCH(request: Request) {
       displayName: data.display_name,
       robloxUsername: data.roblox_username || '',
       phoneOrWa: data.phone_or_wa || '',
+      isAdmin: Boolean(adminRow),
+      sellerStatus: (sellerRow?.status as 'pending' | 'approved' | 'rejected' | 'suspended' | undefined) ?? null,
+      shopName: sellerRow?.shop_name ? String(sellerRow.shop_name) : '',
     },
   });
 }

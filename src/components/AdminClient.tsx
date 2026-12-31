@@ -1,9 +1,34 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { AlertTriangle, CheckCircle2, LogOut, RefreshCw, Send, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, LogOut, RefreshCw, Send, ShieldCheck, Store, Wallet } from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { getOrderStatusMeta } from '@/lib/format';
+
+interface AdminSellerRow {
+  userId: string;
+  ownerName: string;
+  shopName: string;
+  shopSlug: string;
+  description: string;
+  waNumber: string;
+  robloxUsername: string;
+  status: 'pending' | 'approved' | 'rejected' | 'suspended';
+  rejectionReason: string;
+  productCount: number;
+  approvedAt: string | null;
+  createdAt: string;
+}
+
+interface SystemWalletRow {
+  id: string;
+  walletType: string;
+  currency: string;
+  balance: number;
+  allowNegative: boolean;
+  version: number;
+  updatedAt: string;
+}
 
 interface AdminMessageThread {
   userId: string;
@@ -83,9 +108,14 @@ export default function AdminClient() {
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [notice, setNotice] = useState('');
-  const [tab, setTab] = useState<'orders' | 'messages' | 'products' | 'logs' | 'stock' | 'settings'>('orders');
+  const [tab, setTab] = useState<'orders' | 'sellers' | 'messages' | 'products' | 'logs' | 'stock' | 'settings'>('orders');
 
   const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [sellers, setSellers] = useState<AdminSellerRow[]>([]);
+  const [platformFeeBps, setPlatformFeeBps] = useState(500);
+  const [systemWallets, setSystemWallets] = useState<SystemWalletRow[]>([]);
+  const [sellerReasons, setSellerReasons] = useState<Record<string, string>>({});
+  const [updatingSellerId, setUpdatingSellerId] = useState<string | null>(null);
   const [threads, setThreads] = useState<AdminMessageThread[]>([]);
   const [unreadMsgTotal, setUnreadMsgTotal] = useState(0);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
@@ -132,8 +162,10 @@ export default function AdminClient() {
     setAuthError('');
     try {
       const headers = { Authorization: `Bearer ${accessToken}` };
-      const [ordRes, msgRes, logRes, prodRes, setRes] = await Promise.all([
+      const [ordRes, selRes, walRes, msgRes, logRes, prodRes, setRes] = await Promise.all([
         fetch('/api/admin/orders', { headers }),
+        fetch('/api/admin/sellers', { headers }),
+        fetch('/api/admin/wallet', { headers }),
         fetch('/api/admin/messages', { headers }),
         fetch('/api/admin/fulfillment-logs', { headers }),
         fetch('/api/admin/products', { headers }),
@@ -147,6 +179,12 @@ export default function AdminClient() {
       }
 
       const ordJson = (await ordRes.json()) as { orders?: AdminOrder[] };
+      const selJson = selRes.ok
+        ? ((await selRes.json()) as { sellers?: AdminSellerRow[]; platformFeeBps?: number })
+        : { sellers: [], platformFeeBps: 500 };
+      const walJson = walRes.ok
+        ? ((await walRes.json()) as { systemWallets?: SystemWalletRow[] })
+        : { systemWallets: [] };
       const msgJson = msgRes.ok
         ? ((await msgRes.json()) as { threads?: AdminMessageThread[]; unreadTotal?: number })
         : { threads: [], unreadTotal: 0 };
@@ -162,6 +200,9 @@ export default function AdminClient() {
       };
 
       setOrders(ordJson.orders || []);
+      setSellers(selJson.sellers || []);
+      setPlatformFeeBps(Number(selJson.platformFeeBps ?? 500));
+      setSystemWallets(walJson.systemWallets || []);
       setThreads(msgJson.threads || []);
       setUnreadMsgTotal(msgJson.unreadTotal || 0);
       setLogs(logJson.logs || []);
@@ -374,6 +415,46 @@ export default function AdminClient() {
     }
   }
 
+  async function handleSellerAction(
+    userId: string,
+    action: 'approve' | 'reject' | 'suspend'
+  ) {
+    if (!token) return;
+    setUpdatingSellerId(userId);
+    setNotice('');
+    setAuthError('');
+    try {
+      const res = await fetch('/api/admin/sellers', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          userId,
+          action,
+          reason: (sellerReasons[userId] || '').trim(),
+        }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setAuthError(json.error || 'Gagal memperbarui status penjual.');
+        return;
+      }
+      setSellerReasons((prev) => ({ ...prev, [userId]: '' }));
+      setNotice(
+        action === 'approve'
+          ? 'Toko penjual disetujui & dompet saldo siap digunakan.'
+          : action === 'reject'
+            ? 'Pengajuan toko ditolak & notifikasi dikirim.'
+            : 'Toko disuspend sementara.'
+      );
+      await loadAll(token);
+    } finally {
+      setUpdatingSellerId(null);
+    }
+  }
+
   if (!supabase) {
     return (
       <div className="glass-card rounded-3xl p-6 max-w-lg mx-auto space-y-2">
@@ -482,6 +563,13 @@ export default function AdminClient() {
         {[
           { key: 'orders', label: `Pesanan (${orders.length})` },
           {
+            key: 'sellers',
+            label: (() => {
+              const pendingCount = sellers.filter((s) => s.status === 'pending').length;
+              return pendingCount > 0 ? `Penjual (${pendingCount} baru)` : `Penjual (${sellers.length})`;
+            })(),
+          },
+          {
             key: 'messages',
             label: unreadMsgTotal > 0 ? `Pesan (${unreadMsgTotal} baru)` : `Pesan (${threads.length})`,
           },
@@ -504,6 +592,171 @@ export default function AdminClient() {
           </button>
         ))}
       </div>
+
+      {tab === 'sellers' && (
+        <div className="space-y-4">
+          {/* Ringkasan Dompet Sistem & Fee Platform */}
+          <section className="glass-card rounded-2xl p-4 sm:p-5 border border-slate-800 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+                <Wallet className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                <span>Dompet Sistem &amp; Fee Platform</span>
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 tabular-nums">
+                Fee Default: {(platformFeeBps / 100).toFixed(1)}% ({platformFeeBps} bps)
+              </span>
+            </div>
+            {systemWallets.length === 0 ? (
+              <p className="text-xs text-slate-400">Belum ada data dompet sistem.</p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {systemWallets.map((w) => {
+                  const label =
+                    w.walletType === 'PLATFORM_ESCROW'
+                      ? 'Dana Escrow Tertahan'
+                      : w.walletType === 'PLATFORM_FEE'
+                        ? 'Pendapatan Fee'
+                        : w.walletType === 'EXTERNAL_PAYIN'
+                          ? 'Kliring Uang Masuk'
+                          : w.walletType === 'EXTERNAL_PAYOUT'
+                            ? 'Kliring Uang Keluar'
+                            : w.walletType;
+                  return (
+                    <div
+                      key={w.id}
+                      className="rounded-xl bg-slate-950/80 border border-slate-800 p-3 space-y-1"
+                    >
+                      <div className="text-[11px] font-semibold text-slate-400">{label}</div>
+                      <div
+                        className={`text-sm font-extrabold tabular-nums ${
+                          w.walletType === 'PLATFORM_FEE'
+                            ? 'text-emerald-400'
+                            : w.walletType === 'PLATFORM_ESCROW'
+                              ? 'text-amber-300'
+                              : 'text-slate-200'
+                        }`}
+                      >
+                        {formatIdr(w.balance)}
+                      </div>
+                      <div className="text-[10px] text-slate-500 font-mono">{w.walletType}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Daftar Toko / Pengajuan Penjual */}
+          <section className="space-y-3">
+            <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
+              <Store className="w-4 h-4 text-indigo-400" aria-hidden="true" />
+              <span>Review Pengajuan &amp; Toko Penjual ({sellers.length})</span>
+            </h2>
+            {sellers.length === 0 ? (
+              <div className="glass-card rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-800">
+                Belum ada pengajuan toko penjual.
+              </div>
+            ) : (
+              sellers.map((s) => (
+                <article
+                  key={s.userId}
+                  className="glass-card rounded-2xl p-4 border border-slate-800 space-y-3"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="text-sm font-extrabold text-white truncate">{s.shopName}</p>
+                      <p className="text-xs text-slate-400 truncate">
+                        /{s.shopSlug} • Pemilik: {s.ownerName} • Produk: {s.productCount}
+                      </p>
+                      <p className="text-xs text-slate-300">
+                        WA: <strong>{s.waNumber}</strong>
+                        {s.robloxUsername ? ` • Roblox: ${s.robloxUsername}` : ''}
+                      </p>
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0 ${
+                        s.status === 'approved'
+                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+                          : s.status === 'pending'
+                            ? 'bg-amber-500/15 text-amber-200 border-amber-500/35'
+                            : 'bg-rose-500/15 text-rose-300 border-rose-500/35'
+                      }`}
+                    >
+                      {s.status === 'approved'
+                        ? 'Aktif'
+                        : s.status === 'pending'
+                          ? 'Menunggu Review'
+                          : s.status === 'rejected'
+                            ? 'Ditolak'
+                            : 'Disuspend'}
+                    </span>
+                  </div>
+
+                  {s.description && (
+                    <p className="text-xs text-slate-300 bg-slate-950/60 border border-slate-800 rounded-xl p-2.5">
+                      {s.description}
+                    </p>
+                  )}
+
+                  {s.rejectionReason && s.status !== 'approved' && (
+                    <p className="text-xs text-rose-200 bg-rose-950/40 border border-rose-500/30 rounded-xl p-2.5">
+                      Catatan: {s.rejectionReason}
+                    </p>
+                  )}
+
+                  <div className="space-y-2 pt-1">
+                    <label htmlFor={`seller-reason-${s.userId}`} className="sr-only">
+                      Alasan penolakan atau suspend untuk {s.shopName}
+                    </label>
+                    <input
+                      id={`seller-reason-${s.userId}`}
+                      type="text"
+                      value={sellerReasons[s.userId] || ''}
+                      onChange={(e) =>
+                        setSellerReasons((prev) => ({ ...prev, [s.userId]: e.target.value }))
+                      }
+                      placeholder="Alasan (opsional untuk Tolak / Suspend)..."
+                      className="field-input !min-h-[42px] text-xs"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      {s.status !== 'approved' && (
+                        <button
+                          type="button"
+                          disabled={updatingSellerId === s.userId}
+                          onClick={() => handleSellerAction(s.userId, 'approve')}
+                          className="min-h-[40px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                        >
+                          Setujui Toko
+                        </button>
+                      )}
+                      {s.status === 'pending' && (
+                        <button
+                          type="button"
+                          disabled={updatingSellerId === s.userId}
+                          onClick={() => handleSellerAction(s.userId, 'reject')}
+                          className="min-h-[40px] px-4 rounded-xl bg-rose-600/80 hover:bg-rose-600 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                        >
+                          Tolak
+                        </button>
+                      )}
+                      {s.status === 'approved' && (
+                        <button
+                          type="button"
+                          disabled={updatingSellerId === s.userId}
+                          onClick={() => handleSellerAction(s.userId, 'suspend')}
+                          className="min-h-[40px] px-4 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-rose-300 border border-rose-500/30 text-xs font-bold cursor-pointer"
+                        >
+                          Suspend
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              ))
+            )}
+          </section>
+        </div>
+      )}
 
       {tab === 'messages' && (
         <div className="space-y-3">

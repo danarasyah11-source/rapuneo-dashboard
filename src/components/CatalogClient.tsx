@@ -39,6 +39,8 @@ export interface PublicProduct {
   price_idr: number;
   available_stock: number;
   image_url: string;
+  seller_id?: string | null;
+  shop_name?: string;
 }
 
 interface CatalogClientProps {
@@ -558,9 +560,16 @@ export default function CatalogClient({
                         </p>
                       )}
 
-                      <div className="flex items-center gap-1.5 text-xs text-slate-400 pt-0.5">
-                        <Clock className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-                        <span>{p.delivery_eta}</span>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-0.5">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                          <span>{p.delivery_eta}</span>
+                        </span>
+                        {p.shop_name && (
+                          <span className="px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700/80 text-slate-300 font-semibold truncate max-w-[140px]">
+                            {p.shop_name}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
