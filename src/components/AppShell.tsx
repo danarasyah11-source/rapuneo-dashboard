@@ -159,13 +159,37 @@ export default function AppShell({ children }: { children: ReactNode }) {
           {children}
         </div>
         <footer className="border-t border-slate-800/80 bg-slate-950/60 mt-8">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-1.5 text-xs text-slate-400">
-            <div className="font-semibold text-slate-200">
-              RAPUNEO <span className="text-slate-500 font-normal">• rapuneo.store</span>
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-5 space-y-3 text-xs text-slate-400">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5">
+              <div className="font-semibold text-slate-200">
+                RAPUNEO <span className="text-slate-500 font-normal">• rapuneo.store</span>
+              </div>
+              <nav
+                aria-label="Tautan kebijakan"
+                className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5"
+              >
+                <Link href="/syarat-ketentuan" className="text-slate-300 hover:text-indigo-300 underline-offset-4 hover:underline transition py-1">
+                  Syarat &amp; Ketentuan
+                </Link>
+                <Link href="/kebijakan-privasi" className="text-slate-300 hover:text-indigo-300 underline-offset-4 hover:underline transition py-1">
+                  Kebijakan Privasi
+                </Link>
+                <Link href="/kebijakan-refund" className="text-slate-300 hover:text-indigo-300 underline-offset-4 hover:underline transition py-1">
+                  Kebijakan Refund
+                </Link>
+              </nav>
             </div>
-            <p className="text-center sm:text-right text-slate-500">
-              Marketplace Roblox Digital Goods — Tidak berafiliasi resmi dengan Roblox Corporation.
-            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-1.5 pt-2.5 border-t border-slate-800/60 text-slate-500">
+              <p className="text-center sm:text-left">
+                Marketplace Roblox Digital Goods — Tidak berafiliasi resmi dengan Roblox Corporation.
+              </p>
+              <a
+                href="mailto:rapuneo@gmail.com"
+                className="text-slate-400 hover:text-emerald-300 transition shrink-0"
+              >
+                rapuneo@gmail.com
+              </a>
+            </div>
           </div>
         </footer>
       </main>

@@ -4,6 +4,7 @@ import AppShell from '@/components/AppShell';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://rapuneo.store'),
   title: 'RAPUNEO — Roblox Digital Goods Marketplace',
   description:
     'Beli voucher, kode digital, gamepass, item, dan Robux dengan alur checkout transparan, akun pembeli, webhook otomatis, serta fallback verifikasi manual.',

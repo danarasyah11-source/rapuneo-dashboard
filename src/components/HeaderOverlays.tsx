@@ -6,12 +6,15 @@ import { useRouter } from 'next/navigation';
 import {
   Bell,
   ExternalLink,
+  FileText,
   Heart,
   Home,
+  Lock,
   Mail,
   Minus,
   PackageSearch,
   Plus,
+  RotateCcw,
   Send,
   ShieldCheck,
   ShoppingCart,
@@ -22,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/components/AppContext';
 import { formatIDR, sanitizeWaNumber } from '@/lib/format';
+import { LEGAL_LINKS } from '@/lib/legal';
 
 function useDialogSync(ref: React.RefObject<HTMLDialogElement | null>, open: boolean, onClose: () => void) {
   useEffect(() => {
@@ -298,6 +302,31 @@ export default function HeaderOverlays() {
                 <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
                 <span>Panel Admin Toko</span>
               </Link>
+            </div>
+
+            <div className="pt-3 mt-3 border-t border-slate-800 space-y-1">
+              <div className="px-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Informasi &amp; Kebijakan
+              </div>
+              {LEGAL_LINKS.map((link) => {
+                const Icon =
+                  link.href === '/syarat-ketentuan'
+                    ? FileText
+                    : link.href === '/kebijakan-privasi'
+                      ? Lock
+                      : RotateCcw;
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={closeOverlay}
+                    className="min-h-[42px] px-3.5 rounded-xl hover:bg-slate-800/80 flex items-center gap-2.5 text-xs font-semibold text-slate-300 transition"
+                  >
+                    <Icon className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                    <span>{link.label}</span>
+                  </Link>
+                );
+              })}
             </div>
           </nav>
         </div>
