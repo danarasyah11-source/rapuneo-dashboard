@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test:payments": "node scripts/test-webhook-flow.mjs"
+    "test:payments": "node scripts/test-webhook-flow.mjs",
+    "test:chat": "node scripts/test-order-chat.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

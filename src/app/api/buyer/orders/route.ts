@@ -71,6 +71,23 @@ export async function GET(request: Request) {
     }
   }
 
+  const allOrderIds = (orders || []).map((o) => String(o.id));
+  const unreadChatByOrder = new Map<string, number>();
+  if (allOrderIds.length > 0) {
+    const { data: unreadRows } = await supabase
+      .from('order_messages')
+      .select('order_id')
+      .in('order_id', allOrderIds)
+      .neq('sender_role', 'buyer')
+      .eq('is_read_by_buyer', false);
+
+    for (const r of unreadRows || []) {
+      const key = String(r.order_id || '');
+      if (!key) continue;
+      unreadChatByOrder.set(key, (unreadChatByOrder.get(key) || 0) + 1);
+    }
+  }
+
   return NextResponse.json({
     orders: (orders || []).map((o) => ({
       id: o.id,
@@ -83,6 +100,7 @@ export async function GET(request: Request) {
       paymentMode: o.payment_mode,
       paymentProvider: o.payment_provider,
       paymentUrl: paymentUrlByOrder.get(String(o.id)) || null,
+      unreadChatCount: unreadChatByOrder.get(String(o.id)) || 0,
       status: o.status,
       expiresAt: o.expires_at,
       createdAt: o.created_at,

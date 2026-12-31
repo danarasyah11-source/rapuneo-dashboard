@@ -9,12 +9,14 @@ import {
   ExternalLink,
   KeyRound,
   Lock,
+  MessageSquare,
   QrCode,
   RefreshCw,
   Search,
 } from 'lucide-react';
 import { getOrderStatusMeta } from '@/lib/format';
 import { useApp } from '@/components/AppContext';
+import OrderChatPanel from '@/components/OrderChatPanel';
 
 interface BuyerOrderRow {
   id: string;
@@ -26,6 +28,7 @@ interface BuyerOrderRow {
   robloxUsername: string | null;
   paymentProvider?: string;
   paymentUrl?: string | null;
+  unreadChatCount?: number;
   status: string;
   createdAt: string;
   digitalSecrets: string[];
@@ -89,6 +92,7 @@ export default function OrderTrackerClient({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [myOrders, setMyOrders] = useState<BuyerOrderRow[]>([]);
   const [loadingMine, setLoadingMine] = useState(false);
+  const [openChatOrderId, setOpenChatOrderId] = useState<string | null>(null);
 
   async function refreshMyOrders(token: string) {
     setLoadingMine(true);
@@ -275,6 +279,38 @@ export default function OrderTrackerClient({
                             </div>
                           );
                         })}
+                      </div>
+                    )}
+                    <div className="pt-1 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setOpenChatOrderId((prev) => (prev === o.id ? null : o.id))}
+                        className="min-h-[42px] px-3.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-400/40 text-indigo-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{openChatOrderId === o.id ? 'Tutup Chat' : 'Chat Penjual'}</span>
+                        {(o.unreadChatCount || 0) > 0 && openChatOrderId !== o.id && (
+                          <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-none">
+                            {o.unreadChatCount} baru
+                          </span>
+                        )}
+                      </button>
+                    </div>
+                    {openChatOrderId === o.id && (
+                      <div className="pt-2">
+                        <OrderChatPanel
+                          orderId={o.id}
+                          orderCode={o.orderCode}
+                          accessToken={accessToken}
+                          viewerMode="buyer"
+                          onRead={() =>
+                            setMyOrders((prev) =>
+                              prev.map((row) =>
+                                row.id === o.id ? { ...row, unreadChatCount: 0 } : row
+                              )
+                            )
+                          }
+                        />
                       </div>
                     )}
                   </article>

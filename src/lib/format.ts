@@ -46,9 +46,9 @@ export const ORDER_STATUS_META: Record<
     description: 'Pembayaran terkonfirmasi server. Produk digital siap kamu salin di bawah.',
   },
   paid_pending_admin: {
-    label: 'Lunas • Menunggu Proses Admin',
+    label: 'Lunas • Menunggu Pengiriman Penjual',
     badgeClass: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
-    description: 'Pembayaran diterima. Pesanan Roblox kamu sudah masuk antrean pengiriman admin.',
+    description: 'Pembayaran sudah diterima otomatis. Pesanan kamu sedang menunggu pengiriman dari penjual.',
   },
   paid_needs_review: {
     label: 'Lunas • Perlu Verifikasi Admin',
@@ -58,7 +58,7 @@ export const ORDER_STATUS_META: Record<
   completed: {
     label: 'Selesai',
     badgeClass: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
-    description: 'Pesanan sudah selesai dikirim dan dikonfirmasi admin.',
+    description: 'Pesanan sudah selesai dikirim dan dikonfirmasi.',
   },
   cancelled: {
     label: 'Dibatalkan',

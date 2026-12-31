@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   KeyRound,
+  MessageSquare,
   Package,
   PackageCheck,
   RefreshCw,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/components/AppContext';
 import { formatIDR, getOrderStatusMeta } from '@/lib/format';
+import OrderChatPanel from '@/components/OrderChatPanel';
 
 interface SellerProfileState {
   userId: string;
@@ -48,6 +50,7 @@ interface SellerOrder {
   total_idr: number;
   buyer_contact: string;
   roblox_username: string | null;
+  unreadChatCount?: number;
   status: string;
   created_at: string;
 }
@@ -96,6 +99,7 @@ export default function SellerClient() {
   const [addingStock, setAddingStock] = useState(false);
 
   const [completingOrderId, setCompletingOrderId] = useState<string | null>(null);
+  const [openChatOrderId, setOpenChatOrderId] = useState<string | null>(null);
 
   const loadSellerDashboard = useCallback(async (tok: string) => {
     setLoading(true);
@@ -735,16 +739,46 @@ export default function SellerClient() {
                     Kontak: <strong>{o.buyer_contact}</strong>
                     {o.roblox_username ? ` • Roblox: ${o.roblox_username}` : ''}
                   </p>
-                  {canComplete && (
-                    <div className="pt-1">
+                  <div className="pt-1 flex flex-wrap items-center gap-2">
+                    {canComplete && (
                       <button
                         type="button"
                         disabled={completingOrderId === o.id}
                         onClick={() => handleCompleteOrder(o.id)}
-                        className="min-h-[40px] px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+                        className="min-h-[42px] px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
                       >
                         {completingOrderId === o.id ? 'Menyimpan...' : 'Tandai Selesai Dikirim'}
                       </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setOpenChatOrderId((prev) => (prev === o.id ? null : o.id))}
+                      className="min-h-[42px] px-3.5 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-400/35 text-emerald-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{openChatOrderId === o.id ? 'Tutup Chat' : 'Chat Pembeli'}</span>
+                      {(o.unreadChatCount || 0) > 0 && openChatOrderId !== o.id && (
+                        <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-none">
+                          {o.unreadChatCount} baru
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                  {openChatOrderId === o.id && accessToken && (
+                    <div className="pt-2">
+                      <OrderChatPanel
+                        orderId={o.id}
+                        orderCode={o.order_code}
+                        accessToken={accessToken}
+                        viewerMode="seller"
+                        onRead={() =>
+                          setOrders((prev) =>
+                            prev.map((row) =>
+                              row.id === o.id ? { ...row, unreadChatCount: 0 } : row
+                            )
+                          )
+                        }
+                      />
                     </div>
                   )}
                 </article>

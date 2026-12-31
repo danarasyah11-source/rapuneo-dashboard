@@ -1,9 +1,37 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { AlertTriangle, CheckCircle2, LogOut, RefreshCw, Send, ShieldCheck, Store, Wallet } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  LogOut,
+  MessageSquare,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+  Store,
+  Wallet,
+} from 'lucide-react';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { getOrderStatusMeta } from '@/lib/format';
+import OrderChatPanel from '@/components/OrderChatPanel';
+
+interface AdminOrderChatThread {
+  orderId: string;
+  orderCode: string;
+  productName: string;
+  shopName: string;
+  buyerName: string;
+  buyerContact: string;
+  robloxUsername: string | null;
+  status: string;
+  totalIdr: number;
+  unreadCount: number;
+  messageCount: number;
+  lastMessage: string;
+  lastSenderRole: 'buyer' | 'seller' | 'admin';
+  lastMessageAt: string;
+}
 
 interface AdminSellerRow {
   userId: string;
@@ -108,7 +136,7 @@ export default function AdminClient() {
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [notice, setNotice] = useState('');
-  const [tab, setTab] = useState<'orders' | 'sellers' | 'messages' | 'products' | 'logs' | 'stock' | 'settings'>('orders');
+  const [tab, setTab] = useState<'orders' | 'sellers' | 'order_chats' | 'messages' | 'products' | 'logs' | 'stock' | 'settings'>('orders');
 
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [sellers, setSellers] = useState<AdminSellerRow[]>([]);
@@ -116,6 +144,10 @@ export default function AdminClient() {
   const [systemWallets, setSystemWallets] = useState<SystemWalletRow[]>([]);
   const [sellerReasons, setSellerReasons] = useState<Record<string, string>>({});
   const [updatingSellerId, setUpdatingSellerId] = useState<string | null>(null);
+  const [orderChats, setOrderChats] = useState<AdminOrderChatThread[]>([]);
+  const [unreadOrderChatTotal, setUnreadOrderChatTotal] = useState(0);
+  const [orderChatFilter, setOrderChatFilter] = useState<'all' | 'unread'>('all');
+  const [openMonitorOrderId, setOpenMonitorOrderId] = useState<string | null>(null);
   const [threads, setThreads] = useState<AdminMessageThread[]>([]);
   const [unreadMsgTotal, setUnreadMsgTotal] = useState(0);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
@@ -162,10 +194,11 @@ export default function AdminClient() {
     setAuthError('');
     try {
       const headers = { Authorization: `Bearer ${accessToken}` };
-      const [ordRes, selRes, walRes, msgRes, logRes, prodRes, setRes] = await Promise.all([
+      const [ordRes, selRes, walRes, ochatRes, msgRes, logRes, prodRes, setRes] = await Promise.all([
         fetch('/api/admin/orders', { headers }),
         fetch('/api/admin/sellers', { headers }),
         fetch('/api/admin/wallet', { headers }),
+        fetch('/api/admin/order-chats', { headers }),
         fetch('/api/admin/messages', { headers }),
         fetch('/api/admin/fulfillment-logs', { headers }),
         fetch('/api/admin/products', { headers }),
@@ -185,6 +218,9 @@ export default function AdminClient() {
       const walJson = walRes.ok
         ? ((await walRes.json()) as { systemWallets?: SystemWalletRow[] })
         : { systemWallets: [] };
+      const ochatJson = ochatRes.ok
+        ? ((await ochatRes.json()) as { threads?: AdminOrderChatThread[]; unreadTotal?: number })
+        : { threads: [], unreadTotal: 0 };
       const msgJson = msgRes.ok
         ? ((await msgRes.json()) as { threads?: AdminMessageThread[]; unreadTotal?: number })
         : { threads: [], unreadTotal: 0 };
@@ -203,6 +239,8 @@ export default function AdminClient() {
       setSellers(selJson.sellers || []);
       setPlatformFeeBps(Number(selJson.platformFeeBps ?? 500));
       setSystemWallets(walJson.systemWallets || []);
+      setOrderChats(ochatJson.threads || []);
+      setUnreadOrderChatTotal(ochatJson.unreadTotal || 0);
       setThreads(msgJson.threads || []);
       setUnreadMsgTotal(msgJson.unreadTotal || 0);
       setLogs(logJson.logs || []);
@@ -570,8 +608,15 @@ export default function AdminClient() {
             })(),
           },
           {
+            key: 'order_chats',
+            label:
+              unreadOrderChatTotal > 0
+                ? `Pantau Chat (${unreadOrderChatTotal} baru)`
+                : `Pantau Chat (${orderChats.length})`,
+          },
+          {
             key: 'messages',
-            label: unreadMsgTotal > 0 ? `Pesan (${unreadMsgTotal} baru)` : `Pesan (${threads.length})`,
+            label: unreadMsgTotal > 0 ? `Pesan CS (${unreadMsgTotal} baru)` : `Pesan CS (${threads.length})`,
           },
           { key: 'products', label: `Produk (${products.length})` },
           { key: 'stock', label: 'Stok Kode' },
@@ -755,6 +800,122 @@ export default function AdminClient() {
               ))
             )}
           </section>
+        </div>
+      )}
+
+      {tab === 'order_chats' && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setOrderChatFilter('all')}
+                className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold border cursor-pointer ${
+                  orderChatFilter === 'all'
+                    ? 'bg-emerald-600 text-white border-emerald-400/60'
+                    : 'bg-slate-900 text-slate-300 border-slate-800'
+                }`}
+              >
+                Semua ({orderChats.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setOrderChatFilter('unread')}
+                className={`min-h-[38px] px-3.5 rounded-full text-xs font-bold border cursor-pointer ${
+                  orderChatFilter === 'unread'
+                    ? 'bg-rose-600 text-white border-rose-400/60'
+                    : 'bg-slate-900 text-slate-300 border-slate-800'
+                }`}
+              >
+                Belum dibaca ({orderChats.filter((c) => c.unreadCount > 0).length})
+              </button>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              Semua chat pembeli ↔ penjual dari seluruh toko muncul otomatis di sini.
+            </p>
+          </div>
+
+          {(() => {
+            const visibleChats =
+              orderChatFilter === 'unread'
+                ? orderChats.filter((c) => c.unreadCount > 0)
+                : orderChats;
+            if (visibleChats.length === 0) {
+              return (
+                <div className="glass-card rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-800">
+                  {orderChatFilter === 'unread'
+                    ? 'Tidak ada chat pesanan yang belum dibaca.'
+                    : 'Belum ada percakapan pembeli dan penjual di pesanan mana pun.'}
+                </div>
+              );
+            }
+            return visibleChats.map((c) => {
+              const statusMeta = getOrderStatusMeta(c.status);
+              const isOpen = openMonitorOrderId === c.orderId;
+              return (
+                <article
+                  key={c.orderId}
+                  className="glass-card rounded-2xl p-4 border border-slate-800 space-y-3"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-sm font-extrabold text-white">
+                          #{c.orderCode}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${statusMeta.badgeClass}`}
+                        >
+                          {statusMeta.label}
+                        </span>
+                        {c.unreadCount > 0 && (
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/35">
+                            {c.unreadCount} belum dibaca
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-300 truncate">
+                        {c.productName} • <strong className="text-indigo-300">{c.shopName}</strong> • Pembeli: {c.buyerName}
+                      </p>
+                      <p className="text-[11px] text-slate-400 truncate">
+                        Terakhir ({c.lastSenderRole === 'admin' ? 'Admin' : c.lastSenderRole === 'seller' ? 'Penjual' : 'Pembeli'}): {c.lastMessage}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenMonitorOrderId((prev) => (prev === c.orderId ? null : c.orderId))
+                      }
+                      className="min-h-[40px] px-3.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/35 text-emerald-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{isOpen ? 'Tutup Pantauan' : `Pantau / Balas (${c.messageCount})`}</span>
+                    </button>
+                  </div>
+
+                  {isOpen && token && (
+                    <OrderChatPanel
+                      orderId={c.orderId}
+                      orderCode={c.orderCode}
+                      accessToken={token}
+                      viewerMode="admin"
+                      onRead={() => {
+                        setOrderChats((prev) => {
+                          const updated = prev.map((row) =>
+                            row.orderId === c.orderId ? { ...row, unreadCount: 0 } : row
+                          );
+                          setUnreadOrderChatTotal(
+                            updated.reduce((sum, r) => sum + r.unreadCount, 0)
+                          );
+                          return updated;
+                        });
+                      }}
+                    />
+                  )}
+                </article>
+              );
+            });
+          })()}
         </div>
       )}
 
