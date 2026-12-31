@@ -1,20 +1,40 @@
 import assert from 'node:assert/strict';
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 /**
  * Automated smoke test for RAPUNEO payment webhook contract:
- * 1. Valid HMAC-SHA256 signature verification (timing-safe).
+ * 1. Valid HMAC-SHA256 signature verification (timing-safe) for mock adapter.
  * 2. Invalid signature rejection.
  * 3. Idempotency (duplicate webhook does not double-deliver stock).
  * 4. Amount mismatch rejection.
  * 5. auto_stock fulfillment & out-of-stock-after-payment incident logging.
  * 6. manual_queue fulfillment transitioning to paid_pending_admin.
+ * 7. Midtrans Core API QRIS SHA-512 signature & Oct-2026 Signature Secret Key contract.
  */
 
 const SECRET = 'sandbox-test-secret-key-0123456789';
+const MIDTRANS_SERVER_KEY = 'SB-Mid-server-test-only-not-real';
+const MIDTRANS_SIGNATURE_SECRET_KEY = 'midtrans-sig-secret-oct2026-test';
 
 function sign(rawBody, secret = SECRET) {
   return createHmac('sha256', secret).update(rawBody, 'utf8').digest('hex');
+}
+
+function signMidtrans(orderId, statusCode, grossAmount, secret = MIDTRANS_SIGNATURE_SECRET_KEY) {
+  return createHash('sha512')
+    .update(`${orderId}${statusCode}${grossAmount}${secret}`, 'utf8')
+    .digest('hex');
+}
+
+function mapMidtransStatus(txStatus, fraudStatus, statusCode) {
+  const tx = String(txStatus || '').trim().toLowerCase();
+  const fraud = String(fraudStatus || '').trim().toLowerCase();
+  const code = String(statusCode || '').trim();
+  if (tx === 'settlement') return code && code !== '200' ? 'pending' : 'paid';
+  if (tx === 'capture') return (!fraud || fraud === 'accept') && (!code || code === '200') ? 'paid' : 'pending';
+  if (tx === 'expire') return 'expired';
+  if (tx === 'deny' || tx === 'cancel' || tx === 'failure') return 'failed';
+  return 'pending';
 }
 
 function verifyHex(a, b) {
@@ -89,6 +109,26 @@ function handleWebhook(store, rawBody, signatureHeader) {
   return { httpStatus: 200, outcome: 'processed', status: ord.status };
 }
 
+function verifyMidtransWebhook(rawBody, signatureSecretKey) {
+  const ev = JSON.parse(rawBody);
+  const rawOrderId = typeof ev.order_id === 'string' ? ev.order_id : String(ev.order_id ?? '');
+  const rawStatusCode = typeof ev.status_code === 'string' ? ev.status_code : String(ev.status_code ?? '');
+  const rawGrossAmount = typeof ev.gross_amount === 'string' ? ev.gross_amount : String(ev.gross_amount ?? '');
+  const receivedSig = typeof ev.signature_key === 'string' ? ev.signature_key : '';
+  const expected = signMidtrans(rawOrderId, rawStatusCode, rawGrossAmount, signatureSecretKey);
+  if (!verifyHex(receivedSig, expected)) {
+    return { validSignature: false };
+  }
+  const num = Number(rawGrossAmount);
+  return {
+    validSignature: true,
+    orderCode: rawOrderId.trim().toUpperCase(),
+    amountIdr: Number.isFinite(num) && Number.isInteger(num) ? num : -1,
+    status: mapMidtransStatus(ev.transaction_status, ev.fraud_status, rawStatusCode),
+    eventKey: `${ev.transaction_id || rawOrderId}:${ev.transaction_status}${ev.fraud_status ? `:${ev.fraud_status}` : ''}`,
+  };
+}
+
 const store = createMockStore();
 
 // 1. Invalid signature -> 401
@@ -119,5 +159,53 @@ assert.equal(store.logs.some((l) => l.type === 'LATE_PAYMENT_OUT_OF_STOCK'), tru
 // 6. Valid manual_queue paid webhook -> paid_pending_admin
 const manBody = JSON.stringify({ event_id: 'EV-MAN-1', order_code: 'RPN-MAN0001', amount_idr: 14000, status: 'paid' });
 assert.equal(handleWebhook(store, manBody, sign(manBody)).status, 'paid_pending_admin');
+
+// 7. Midtrans SHA-512 verification preserves raw "15000.00" & enforces Signature Secret Key separation
+const midSettleRaw = JSON.stringify({
+  order_id: 'RPN-MIDT0001',
+  status_code: '200',
+  gross_amount: '15000.00',
+  transaction_id: 'tx-mid-1',
+  transaction_status: 'settlement',
+  signature_key: signMidtrans('RPN-MIDT0001', '200', '15000.00', MIDTRANS_SIGNATURE_SECRET_KEY),
+});
+const midParsed = verifyMidtransWebhook(midSettleRaw, MIDTRANS_SIGNATURE_SECRET_KEY);
+assert.equal(midParsed.validSignature, true);
+assert.equal(midParsed.amountIdr, 15000);
+assert.equal(midParsed.status, 'paid');
+assert.equal(midParsed.eventKey, 'tx-mid-1:settlement');
+
+// 8. Using Server Key instead of separate Signature Secret Key must fail
+assert.equal(verifyMidtransWebhook(midSettleRaw, MIDTRANS_SERVER_KEY).validSignature, false);
+
+// 9. Hashing "15000" instead of raw "15000.00" must fail
+const midWrongFormatRaw = JSON.stringify({
+  order_id: 'RPN-MIDT0001',
+  status_code: '200',
+  gross_amount: '15000.00',
+  transaction_id: 'tx-mid-1',
+  transaction_status: 'settlement',
+  signature_key: signMidtrans('RPN-MIDT0001', '200', '15000', MIDTRANS_SIGNATURE_SECRET_KEY),
+});
+assert.equal(verifyMidtransWebhook(midWrongFormatRaw, MIDTRANS_SIGNATURE_SECRET_KEY).validSignature, false);
+
+// 10. Non-integer gross_amount becomes -1 (forces amount_mismatch)
+const midFracRaw = JSON.stringify({
+  order_id: 'RPN-MIDT0002',
+  status_code: '200',
+  gross_amount: '15000.50',
+  transaction_id: 'tx-mid-2',
+  transaction_status: 'settlement',
+  signature_key: signMidtrans('RPN-MIDT0002', '200', '15000.50', MIDTRANS_SIGNATURE_SECRET_KEY),
+});
+assert.equal(verifyMidtransWebhook(midFracRaw, MIDTRANS_SIGNATURE_SECRET_KEY).amountIdr, -1);
+
+// 11. Status mappings (capture accept/challenge, expire, deny, pending)
+assert.equal(mapMidtransStatus('capture', 'accept', '200'), 'paid');
+assert.equal(mapMidtransStatus('capture', 'challenge', '202'), 'pending');
+assert.equal(mapMidtransStatus('expire', undefined, '202'), 'expired');
+assert.equal(mapMidtransStatus('deny', undefined, '202'), 'failed');
+assert.equal(mapMidtransStatus('cancel', undefined, '200'), 'failed');
+assert.equal(mapMidtransStatus('pending', undefined, '201'), 'pending');
 
 console.log('ALL_PAYMENT_WEBHOOK_CONTRACT_TESTS_PASSED');

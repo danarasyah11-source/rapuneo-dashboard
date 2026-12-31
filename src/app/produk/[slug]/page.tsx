@@ -4,7 +4,11 @@ import { ArrowLeft, Clock, Info, ShieldCheck, Zap } from 'lucide-react';
 import CheckoutForm from '@/components/CheckoutForm';
 import type { PublicProduct } from '@/components/CatalogClient';
 import { getSupabaseAdminClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
-import { getActivePaymentMode, isMockPaySimulatorEnabled } from '@/lib/payments';
+import {
+  getActivePaymentMode,
+  getConfiguredProviderName,
+  isMockPaySimulatorEnabled,
+} from '@/lib/payments';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,9 +53,13 @@ export default async function ProductDetailPage({
   }
 
   const isAuto = product.fulfillment_type === 'auto_stock';
-  const defaultPaymentMode =
-    (settings?.payment_mode as 'auto_gateway' | 'manual_qris' | undefined) ||
-    getActivePaymentMode();
+  const envMode = getActivePaymentMode();
+  const dbMode =
+    (settings?.payment_mode as 'auto_gateway' | 'manual_qris' | undefined) || envMode;
+  const defaultPaymentMode: 'auto_gateway' | 'manual_qris' =
+    envMode === 'manual_qris' || dbMode === 'manual_qris' ? 'manual_qris' : 'auto_gateway';
+  const paymentProvider =
+    defaultPaymentMode === 'manual_qris' ? 'manual' : getConfiguredProviderName();
 
   return (
     <div className="space-y-5">
@@ -133,6 +141,7 @@ export default async function ProductDetailPage({
           product={product}
           storeOpen={settings?.store_open ?? true}
           defaultPaymentMode={defaultPaymentMode}
+          paymentProvider={paymentProvider}
           mockSimulatorEnabled={isMockPaySimulatorEnabled()}
         />
       </div>

@@ -50,6 +50,27 @@ export async function GET(request: Request) {
     }
   }
 
+  const pendingIds = (orders || [])
+    .filter((o) => o.status === 'pending_payment')
+    .map((o) => o.id);
+
+  const paymentUrlByOrder = new Map<string, string>();
+  if (pendingIds.length > 0) {
+    const { data: paymentRows } = await supabase
+      .from('payments')
+      .select('order_id, payment_url, created_at')
+      .in('order_id', pendingIds)
+      .order('created_at', { ascending: false });
+
+    for (const p of paymentRows || []) {
+      const key = String(p.order_id || '');
+      if (!key || paymentUrlByOrder.has(key)) continue;
+      if (typeof p.payment_url === 'string' && p.payment_url.startsWith('https://')) {
+        paymentUrlByOrder.set(key, p.payment_url);
+      }
+    }
+  }
+
   return NextResponse.json({
     orders: (orders || []).map((o) => ({
       id: o.id,
@@ -61,6 +82,7 @@ export async function GET(request: Request) {
       robloxUsername: o.roblox_username,
       paymentMode: o.payment_mode,
       paymentProvider: o.payment_provider,
+      paymentUrl: paymentUrlByOrder.get(String(o.id)) || null,
       status: o.status,
       expiresAt: o.expires_at,
       createdAt: o.created_at,

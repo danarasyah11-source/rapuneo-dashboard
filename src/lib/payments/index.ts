@@ -1,10 +1,11 @@
+import { midtransPaymentAdapter } from '@/lib/payments/midtrans-adapter';
 import { mockPaymentAdapter } from '@/lib/payments/mock-adapter';
 import { createProviderStubAdapter } from '@/lib/payments/provider-stub';
 import type { PaymentProviderAdapter, PaymentProviderName } from '@/lib/payments/types';
 
 const adapters: Record<Exclude<PaymentProviderName, 'manual'>, PaymentProviderAdapter> = {
   mock: mockPaymentAdapter,
-  midtrans: createProviderStubAdapter('midtrans'),
+  midtrans: midtransPaymentAdapter,
   xendit: createProviderStubAdapter('xendit'),
   duitku: createProviderStubAdapter('duitku'),
   tripay: createProviderStubAdapter('tripay'),

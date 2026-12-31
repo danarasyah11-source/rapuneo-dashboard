@@ -20,6 +20,7 @@ interface CheckoutFormProps {
   product: PublicProduct;
   storeOpen: boolean;
   defaultPaymentMode: 'auto_gateway' | 'manual_qris';
+  paymentProvider?: string;
   mockSimulatorEnabled: boolean;
 }
 
@@ -60,6 +61,7 @@ export default function CheckoutForm({
   product,
   storeOpen,
   defaultPaymentMode,
+  paymentProvider = 'manual',
   mockSimulatorEnabled,
 }: CheckoutFormProps) {
   const { accessToken, profile, authLoading, refreshBuyerData } = useApp();
@@ -245,6 +247,27 @@ export default function CheckoutForm({
           </div>
         </div>
 
+        {result.payment.mode === 'auto_gateway' &&
+          result.payment.provider === 'midtrans' &&
+          result.payment.paymentUrl && (
+            <div className="rounded-2xl bg-slate-950/80 border border-indigo-500/35 p-4 sm:p-5 flex flex-col items-center gap-3 text-center">
+              <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-indigo-200">
+                <QrCode className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                <span>Scan QRIS Dinamis (Otomatis Lunas)</span>
+              </div>
+              <img
+                src={result.payment.paymentUrl}
+                alt={`QRIS pembayaran untuk pesanan ${result.order.orderCode}`}
+                className="w-60 max-w-full rounded-2xl bg-white p-2.5 border border-slate-700"
+              />
+              <p className="text-xs text-slate-300 max-w-sm leading-relaxed">
+                Scan QRIS ini dengan <strong className="text-white">DANA, GoPay, OVO, ShopeePay, atau m-Banking</strong>.
+                Status pesanan otomatis menjadi <strong className="text-emerald-400">LUNAS</strong> dalam beberapa detik
+                setelah dibayar — <strong className="text-white">tidak perlu kirim bukti transfer</strong>.
+              </p>
+            </div>
+          )}
+
         {(result.payment.mode === 'manual_qris' || !result.payment.paymentUrl) && (
           <div className="rounded-2xl bg-slate-950/70 border border-slate-800 p-4 flex flex-col items-center gap-3 text-center">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-200">
@@ -419,9 +442,19 @@ export default function CheckoutForm({
             className="mt-1 accent-indigo-500 w-4 h-4 shrink-0"
           />
           <span className="text-xs sm:text-sm">
-            <span className="block font-bold text-white">Payment Gateway Otomatis (Sandbox)</span>
+            <span className="block font-bold text-white">
+              {mockSimulatorEnabled
+                ? 'QRIS / Payment Gateway Otomatis (Sandbox)'
+                : 'QRIS Otomatis (Verifikasi Instan)'}
+            </span>
             <span className="text-slate-400">
-              Terverifikasi otomatis via webhook server (saat ini mode Mock/Stub sebelum provider live dipilih).
+              {defaultPaymentMode === 'manual_qris'
+                ? 'Segera aktif setelah akun payment gateway siap — sementara pesanan diarahkan ke QRIS manual.'
+                : paymentProvider === 'midtrans'
+                  ? 'Scan QRIS via DANA / GoPay / OVO / ShopeePay / m-Banking — status otomatis lunas tanpa kirim bukti.'
+                  : mockSimulatorEnabled
+                    ? 'Mode uji coba sandbox via webhook server.'
+                    : 'Pembayaran terverifikasi otomatis oleh server tanpa perlu kirim bukti transfer.'}
             </span>
           </span>
         </label>
@@ -436,7 +469,7 @@ export default function CheckoutForm({
             className="mt-1 accent-emerald-500 w-4 h-4 shrink-0"
           />
           <span className="text-xs sm:text-sm">
-            <span className="block font-bold text-white">Fallback QRIS / Transfer Manual</span>
+            <span className="block font-bold text-white">QRIS / Transfer Manual</span>
             <span className="text-slate-400">
               Mendapat kode unik nominal + verifikasi admin lewat WhatsApp.
             </span>

@@ -9,6 +9,7 @@ import {
   ExternalLink,
   KeyRound,
   Lock,
+  QrCode,
   RefreshCw,
   Search,
 } from 'lucide-react';
@@ -23,6 +24,8 @@ interface BuyerOrderRow {
   qty: number;
   totalIdr: number;
   robloxUsername: string | null;
+  paymentProvider?: string;
+  paymentUrl?: string | null;
   status: string;
   createdAt: string;
   digitalSecrets: string[];
@@ -46,6 +49,7 @@ interface LookupResponse {
     paymentMode: string;
     paymentProvider: string;
     status: string;
+    expiresAt: string | null;
     createdAt: string;
     paidAt: string | null;
     fulfilledAt: string | null;
@@ -54,6 +58,8 @@ interface LookupResponse {
   payment: {
     provider: string;
     providerRef: string | null;
+    paymentUrl: string | null;
+    qrString: string | null;
     status: string;
     qrisFallbackUrl: string;
   } | null;
@@ -80,9 +86,25 @@ export default function OrderTrackerClient({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [data, setData] = useState<LookupResponse | null>(null);
-  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [myOrders, setMyOrders] = useState<BuyerOrderRow[]>([]);
   const [loadingMine, setLoadingMine] = useState(false);
+
+  async function refreshMyOrders(token: string) {
+    setLoadingMine(true);
+    try {
+      const res = await fetch('/api/buyer/orders', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const json = (await res.json()) as { orders?: BuyerOrderRow[] };
+      if (json.orders) setMyOrders(json.orders);
+    } catch {
+      // Ignore transient refresh failure
+    } finally {
+      setLoadingMine(false);
+    }
+  }
 
   useEffect(() => {
     if (!accessToken) {
@@ -107,6 +129,13 @@ export default function OrderTrackerClient({
       mounted = false;
     };
   }, [accessToken]);
+
+  useEffect(() => {
+    if (initialOrderCode && initialContact) {
+      runLookup(initialOrderCode, initialContact);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialOrderCode, initialContact]);
 
   async function runLookup(code: string, contact: string) {
     setErrorMsg('');
@@ -139,13 +168,13 @@ export default function OrderTrackerClient({
     runLookup(orderCode, buyerContact);
   }
 
-  async function copySecret(idx: number, secret: string) {
+  async function copyValue(key: string, value: string) {
     try {
-      await navigator.clipboard.writeText(secret);
-      setCopiedIdx(idx);
-      setTimeout(() => setCopiedIdx(null), 1800);
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 1800);
     } catch {
-      setCopiedIdx(null);
+      setCopiedKey(null);
     }
   }
 
@@ -163,8 +192,19 @@ export default function OrderTrackerClient({
 
       {accessToken ? (
         <section className="space-y-2.5">
-          <h2 className="text-sm font-extrabold text-white">Pesanan Akun Saya</h2>
-          {loadingMine ? (
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-extrabold text-white">Pesanan Akun Saya</h2>
+            <button
+              type="button"
+              onClick={() => refreshMyOrders(accessToken)}
+              disabled={loadingMine}
+              className="min-h-[36px] px-3 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-xs font-bold text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingMine ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <span>Muat Ulang</span>
+            </button>
+          </div>
+          {loadingMine && myOrders.length === 0 ? (
             <div className="glass-card rounded-2xl p-4 text-xs text-slate-400">Memuat riwayat pesanan...</div>
           ) : myOrders.length === 0 ? (
             <div className="glass-card rounded-2xl p-4 text-xs text-slate-400">
@@ -174,8 +214,12 @@ export default function OrderTrackerClient({
             <div className="space-y-2.5">
               {myOrders.map((o) => {
                 const meta = getOrderStatusMeta(o.status);
+                const showMidtransQr =
+                  o.status === 'pending_payment' &&
+                  o.paymentProvider === 'midtrans' &&
+                  Boolean(o.paymentUrl);
                 return (
-                  <article key={o.id} className="glass-card rounded-2xl p-4 border border-slate-800 space-y-2">
+                  <article key={o.id} className="glass-card rounded-2xl p-4 border border-slate-800 space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono text-xs font-bold text-indigo-300">{o.orderCode}</span>
                       <span className={`px-2 py-0.5 rounded-full text-xs font-bold border ${meta.badgeClass}`}>
@@ -194,23 +238,43 @@ export default function OrderTrackerClient({
                         Username Roblox: <strong className="text-white">{o.robloxUsername}</strong>
                       </div>
                     )}
+                    {showMidtransQr && o.paymentUrl && (
+                      <div className="rounded-2xl bg-slate-950/80 border border-indigo-500/35 p-3.5 flex flex-col items-center gap-2.5 text-center">
+                        <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-200">
+                          <QrCode className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                          <span>Scan QRIS Dinamis (Otomatis Lunas)</span>
+                        </div>
+                        <img
+                          src={o.paymentUrl}
+                          alt={`QRIS pembayaran untuk pesanan ${o.orderCode}`}
+                          className="w-48 max-w-full rounded-2xl bg-white p-2 border border-slate-700"
+                        />
+                        <p className="text-[11px] text-slate-400 max-w-xs leading-relaxed">
+                          Bayar via DANA, GoPay, OVO, ShopeePay, atau m-Banking. Status otomatis berubah menjadi
+                          lunas beberapa detik setelah dibayar — tidak perlu kirim bukti.
+                        </p>
+                      </div>
+                    )}
                     {o.digitalSecrets.length > 0 && (
                       <div className="space-y-1.5 pt-1">
-                        {o.digitalSecrets.map((secret, idx) => (
-                          <div
-                            key={`${o.id}-${idx}`}
-                            className="p-2.5 rounded-xl bg-slate-950 border border-emerald-500/35 flex items-center justify-between gap-2"
-                          >
-                            <code className="text-xs font-mono text-emerald-300 break-all">{secret}</code>
-                            <button
-                              type="button"
-                              onClick={() => copySecret(idx + 1000 + o.orderCode.charCodeAt(4), secret)}
-                              className="min-h-[36px] px-2.5 rounded-lg bg-slate-800 text-xs font-bold text-white shrink-0 cursor-pointer"
+                        {o.digitalSecrets.map((secret, idx) => {
+                          const key = `mine-${o.id}-${idx}`;
+                          return (
+                            <div
+                              key={key}
+                              className="p-2.5 rounded-xl bg-slate-950 border border-emerald-500/35 flex items-center justify-between gap-2"
                             >
-                              {copiedIdx === idx + 1000 + o.orderCode.charCodeAt(4) ? 'Disalin' : 'Salin'}
-                            </button>
-                          </div>
-                        ))}
+                              <code className="text-xs font-mono text-emerald-300 break-all">{secret}</code>
+                              <button
+                                type="button"
+                                onClick={() => copyValue(key, secret)}
+                                className="min-h-[36px] px-2.5 rounded-lg bg-slate-800 text-xs font-bold text-white shrink-0 cursor-pointer"
+                              >
+                                {copiedKey === key ? 'Disalin' : 'Salin'}
+                              </button>
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
                   </article>
@@ -337,6 +401,44 @@ export default function OrderTrackerClient({
             )}
           </dl>
 
+          {data.order.status === 'pending_payment' &&
+            data.payment?.provider === 'midtrans' &&
+            data.payment.paymentUrl && (
+              <div className="rounded-2xl bg-slate-950/80 border border-indigo-500/35 p-4 flex flex-col items-center gap-3 text-center">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-200">
+                  <QrCode className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+                  <span>Scan QRIS Dinamis (Verifikasi Otomatis)</span>
+                </div>
+                <img
+                  src={data.payment.paymentUrl}
+                  alt={`QRIS pembayaran untuk pesanan ${data.order.orderCode}`}
+                  className="w-56 max-w-full rounded-2xl bg-white p-2 border border-slate-700"
+                />
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-extrabold text-emerald-400 tabular-nums">
+                    {formatIdr(data.order.totalIdr)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => copyValue('lookup-total', String(data.order.totalIdr))}
+                    className="min-h-[34px] px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    {copiedKey === 'lookup-total' ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                    {copiedKey === 'lookup-total' ? 'Disalin' : 'Salin'}
+                  </button>
+                </div>
+                <p className="text-xs text-slate-400 max-w-sm leading-relaxed">
+                  Scan menggunakan DANA, GoPay, OVO, ShopeePay, atau m-Banking. Setelah bayar, tunggu
+                  beberapa detik lalu tekan <strong className="text-slate-200">Muat Ulang Status</strong>.
+                  Tidak perlu kirim bukti transfer.
+                </p>
+              </div>
+            )}
+
           {/* Digital Secret Box */}
           {data.order.fulfillmentType === 'auto_stock' && (
             data.digitalSecrets.length > 0 ? (
@@ -346,24 +448,27 @@ export default function OrderTrackerClient({
                   <span>Produk Digital Kamu (Siap Disalin)</span>
                 </div>
                 <div className="space-y-2">
-                  {data.digitalSecrets.map((secret, idx) => (
-                    <div
-                      key={`${idx}-${secret.slice(0, 4)}`}
-                      className="flex items-center justify-between gap-2 bg-slate-950/90 border border-emerald-500/30 rounded-xl p-3"
-                    >
-                      <code className="text-xs sm:text-sm font-bold text-white break-all select-all">
-                        {secret}
-                      </code>
-                      <button
-                        type="button"
-                        onClick={() => copySecret(idx, secret)}
-                        className="min-h-[38px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1 shrink-0"
+                  {data.digitalSecrets.map((secret, idx) => {
+                    const key = `lookup-sec-${idx}`;
+                    return (
+                      <div
+                        key={`${idx}-${secret.slice(0, 4)}`}
+                        className="flex items-center justify-between gap-2 bg-slate-950/90 border border-emerald-500/30 rounded-xl p-3"
                       >
-                        {copiedIdx === idx ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                        {copiedIdx === idx ? 'Disalin' : 'Salin'}
-                      </button>
-                    </div>
-                  ))}
+                        <code className="text-xs sm:text-sm font-bold text-white break-all select-all">
+                          {secret}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => copyValue(key, secret)}
+                          className="min-h-[38px] px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1 shrink-0"
+                        >
+                          {copiedKey === key ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          {copiedKey === key ? 'Disalin' : 'Salin'}
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             ) : (
@@ -380,9 +485,10 @@ export default function OrderTrackerClient({
             <button
               type="button"
               onClick={() => runLookup(orderCode, buyerContact)}
-              className="flex-1 min-h-[46px] px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition"
+              disabled={loading}
+              className="flex-1 min-h-[46px] px-4 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition"
             >
-              <RefreshCw className="w-4 h-4" aria-hidden="true" />
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>Muat Ulang Status</span>
             </button>
             <a
