@@ -5,10 +5,14 @@ import Link from 'next/link';
 import {
   AlertCircle,
   ArrowRight,
+  CheckCircle2,
   Clock,
+  ExternalLink,
   Heart,
   LogOut,
+  Mail,
   PackageSearch,
+  RefreshCw,
   Save,
   ShieldCheck,
   ShoppingCart,
@@ -56,6 +60,28 @@ function normalizeWa62(input: string): string {
   return digits;
 }
 
+function getEmailInboxTarget(emailAddress: string): { label: string; href: string } {
+  const domain = emailAddress.trim().toLowerCase().split('@')[1] || '';
+  if (domain === 'gmail.com' || domain === 'googlemail.com') {
+    return { label: 'Buka Gmail Sekarang', href: 'https://mail.google.com/' };
+  }
+  if (domain.startsWith('yahoo.') || domain === 'ymail.com' || domain === 'rocketmail.com') {
+    return { label: 'Buka Yahoo Mail', href: 'https://mail.yahoo.com/' };
+  }
+  if (
+    domain.startsWith('outlook.') ||
+    domain.startsWith('hotmail.') ||
+    domain.startsWith('live.') ||
+    domain === 'msn.com'
+  ) {
+    return { label: 'Buka Outlook Mail', href: 'https://outlook.live.com/mail/' };
+  }
+  if (domain === 'icloud.com' || domain === 'me.com' || domain === 'mac.com') {
+    return { label: 'Buka iCloud Mail', href: 'https://www.icloud.com/mail' };
+  }
+  return { label: 'Buka Aplikasi Email', href: 'mailto:' };
+}
+
 export default function AccountClient() {
   const supabase = getSupabaseBrowserClient();
   const {
@@ -79,6 +105,9 @@ export default function AccountClient() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
+  const [verifyEmail, setVerifyEmail] = useState<string | null>(null);
+  const [resendingEmail, setResendingEmail] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
 
   const [editName, setEditName] = useState('');
   const [editRoblox, setEditRoblox] = useState('');
@@ -96,6 +125,29 @@ export default function AccountClient() {
   const [shopDesc, setShopDesc] = useState('');
   const [sellerSubmitting, setSellerSubmitting] = useState(false);
   const [sellerError, setSellerError] = useState('');
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setTimeout(() => setResendCooldown((prev) => Math.max(0, prev - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('verified') === '1') {
+        showToast('Email berhasil diverifikasi! Akunmu siap dipakai.');
+        setInfoMsg('Email berhasil diverifikasi! Kamu sudah siap berbelanja di RAPUNEO.');
+        setVerifyEmail(null);
+        params.delete('verified');
+        const nextQs = params.toString();
+        const nextUrl = `${window.location.pathname}${nextQs ? `?${nextQs}` : ''}${window.location.hash}`;
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch {
+      // ignore URL parsing issues
+    }
+  }, [showToast]);
 
   useEffect(() => {
     if (profile) {
@@ -215,6 +267,36 @@ export default function AccountClient() {
     }
   }
 
+  function getVerifyRedirectUrl() {
+    if (typeof window === 'undefined') return undefined;
+    return `${window.location.origin}/akun?verified=1`;
+  }
+
+  async function handleResendVerification() {
+    if (!supabase || !verifyEmail || resendCooldown > 0) return;
+    setErrorMsg('');
+    setInfoMsg('');
+    setResendingEmail(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: verifyEmail,
+        options: { emailRedirectTo: getVerifyRedirectUrl() },
+      });
+      if (error) {
+        setErrorMsg(error.message || 'Gagal mengirim ulang email verifikasi.');
+        return;
+      }
+      setResendCooldown(60);
+      setInfoMsg('Email verifikasi baru sudah dikirim! Cek inbox atau folder Spam/Promosi.');
+      showToast('Email verifikasi dikirim ulang');
+    } catch {
+      setErrorMsg('Koneksi bermasalah saat mengirim ulang email.');
+    } finally {
+      setResendingEmail(false);
+    }
+  }
+
   async function handleAuthSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErrorMsg('');
@@ -228,14 +310,18 @@ export default function AccountClient() {
     try {
       if (mode === 'register') {
         const cleanRoblox = robloxUsername.trim();
+        const cleanEmail = email.trim();
         if (cleanRoblox && !/^[A-Za-z0-9_]{3,20}$/.test(cleanRoblox)) {
           setErrorMsg('Username Roblox harus 3-20 karakter huruf, angka, atau garis bawah.');
           setSubmitting(false);
           return;
         }
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: cleanEmail,
           password,
+          options: {
+            emailRedirectTo: getVerifyRedirectUrl(),
+          },
         });
         if (error) {
           setErrorMsg(error.message || 'Gagal mendaftarkan akun.');
@@ -250,7 +336,7 @@ export default function AccountClient() {
               Authorization: `Bearer ${data.session.access_token}`,
             },
             body: JSON.stringify({
-              displayName: displayName.trim() || email.trim().split('@')[0],
+              displayName: displayName.trim() || cleanEmail.split('@')[0],
               robloxUsername: cleanRoblox,
               phoneOrWa: phoneOrWa.trim(),
             }),
@@ -258,21 +344,30 @@ export default function AccountClient() {
           await refreshBuyerData(data.session.access_token);
           showToast('Akun pembeli berhasil dibuat');
         } else {
+          setVerifyEmail(cleanEmail);
+          setResendCooldown(60);
           setInfoMsg(
-            'Pendaftaran berhasil! Cek inbox email kamu untuk konfirmasi lalu masuk di tab Masuk.'
+            'Kami telah mengirim email verifikasi. Klik tombol di bawah untuk langsung membuka inbox emailmu.'
           );
-          setMode('login');
         }
       } else {
+        const cleanEmail = email.trim();
         const { data, error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: cleanEmail,
           password,
         });
         if (error) {
-          setErrorMsg(error.message || 'Email atau kata sandi salah.');
+          const msg = error.message || '';
+          if (/email not confirmed/i.test(msg)) {
+            setVerifyEmail(cleanEmail);
+            setInfoMsg('Akunmu belum diverifikasi. Buka email lalu klik tombol konfirmasi.');
+            return;
+          }
+          setErrorMsg(msg || 'Email atau kata sandi salah.');
           return;
         }
         if (data.session?.access_token) {
+          setVerifyEmail(null);
           await refreshBuyerData(data.session.access_token);
           showToast('Berhasil masuk ke akun pembeli');
         }
@@ -325,6 +420,93 @@ export default function AccountClient() {
   }
 
   if (!accessToken || !profile) {
+    if (verifyEmail) {
+      const inbox = getEmailInboxTarget(verifyEmail);
+      const isMailto = inbox.href.startsWith('mailto:');
+      return (
+        <div className="max-w-md mx-auto space-y-4">
+          <div className="glass-card rounded-3xl p-5 sm:p-6 border border-emerald-500/35 space-y-4 text-center">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center text-emerald-400">
+              <Mail className="w-7 h-7" aria-hidden="true" />
+            </div>
+            <div className="space-y-1.5">
+              <h1 className="text-xl font-extrabold text-white tracking-tight">
+                Cek Email untuk Verifikasi
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Link verifikasi sudah kami kirim ke:
+                <strong className="block text-emerald-300 mt-1 break-all">{verifyEmail}</strong>
+              </p>
+            </div>
+
+            {infoMsg && (
+              <div role="status" className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 p-3 text-xs text-emerald-200 flex items-start gap-2 text-left">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" aria-hidden="true" />
+                <span>{infoMsg}</span>
+              </div>
+            )}
+
+            {errorMsg && (
+              <div role="alert" className="rounded-xl bg-rose-500/15 border border-rose-500/30 p-3 text-xs text-rose-200 flex items-start gap-2 text-left">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            <ol className="rounded-2xl bg-slate-950/80 border border-slate-800 p-3.5 text-left text-xs text-slate-300 space-y-2 list-decimal list-inside">
+              <li>
+                Tekan tombol <strong className="text-white">{inbox.label}</strong> di bawah (cek juga folder <strong className="text-amber-300">Spam / Promosi</strong>).
+              </li>
+              <li>
+                Buka email konfirmasi lalu tekan tombol <strong className="text-emerald-300">Confirm your mail / Verifikasi Email</strong>.
+              </li>
+              <li>Kamu akan langsung diarahkan kembali ke halaman Akun &amp; otomatis siap berbelanja.</li>
+            </ol>
+
+            <a
+              href={inbox.href}
+              {...(isMailto ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+              className="w-full min-h-[48px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 transition"
+            >
+              <Mail className="w-4 h-4" aria-hidden="true" />
+              <span>{inbox.label}</span>
+              <ExternalLink className="w-4 h-4" aria-hidden="true" />
+            </a>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <button
+                type="button"
+                onClick={handleResendVerification}
+                disabled={resendingEmail || resendCooldown > 0}
+                className="flex-1 min-h-[44px] px-4 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-100 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${resendingEmail ? 'animate-spin' : ''}`} aria-hidden="true" />
+                <span>
+                  {resendCooldown > 0
+                    ? `Kirim Ulang (${resendCooldown}d)`
+                    : resendingEmail
+                      ? 'Mengirim...'
+                      : 'Kirim Ulang Email'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setVerifyEmail(null);
+                  setMode('login');
+                  setErrorMsg('');
+                  setInfoMsg('');
+                }}
+                className="flex-1 min-h-[44px] px-4 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-400/40 text-indigo-200 text-xs font-bold cursor-pointer"
+              >
+                Sudah Verifikasi → Masuk
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="max-w-md mx-auto space-y-4">
         <div className="glass-card rounded-3xl p-5 sm:p-6 border border-slate-800 space-y-4">
