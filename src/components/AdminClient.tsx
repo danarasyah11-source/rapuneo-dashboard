@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   LogOut,
   MessageSquare,
+  Pencil,
   RefreshCw,
   Send,
   ShieldCheck,
@@ -16,6 +17,7 @@ import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { getOrderStatusMeta } from '@/lib/format';
 import OrderChatPanel from '@/components/OrderChatPanel';
 import ImageUploadField from '@/components/ImageUploadField';
+import ProductEditForm, { type ProductEditPatch } from '@/components/ProductEditForm';
 
 interface AdminOrderChatThread {
   orderId: string;
@@ -103,6 +105,7 @@ interface AdminProduct {
   slug: string;
   name: string;
   description?: string;
+  delivery_rules?: string;
   delivery_eta?: string;
   fulfillment_type: 'auto_stock' | 'manual_queue';
   price_idr: number;
@@ -176,6 +179,7 @@ export default function AdminClient() {
   const [prodDesc, setProdDesc] = useState('');
   const [prodImageUrl, setProdImageUrl] = useState('');
   const [creatingProd, setCreatingProd] = useState(false);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
 
   const supabase = getSupabaseBrowserClient();
 
@@ -406,26 +410,43 @@ export default function AdminClient() {
 
   async function handlePatchProduct(
     productId: string,
-    patch: { isActive?: boolean; priceIdr?: number; manualStock?: number; imageUrl?: string }
-  ) {
-    if (!token) return;
+    patch: {
+      name?: string;
+      isActive?: boolean;
+      priceIdr?: number;
+      manualStock?: number;
+      deliveryEta?: string;
+      description?: string;
+      deliveryRules?: string;
+      imageUrl?: string;
+    }
+  ): Promise<string | null> {
+    if (!token) return 'Sesi admin tidak aktif.';
     setNotice('');
     setAuthError('');
-    const res = await fetch('/api/admin/products', {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ id: productId, ...patch }),
-    });
-    const json = (await res.json()) as { error?: string };
-    if (!res.ok) {
-      setAuthError(json.error || 'Gagal memperbarui produk.');
-      return;
+    try {
+      const res = await fetch('/api/admin/products', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ id: productId, ...patch }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        const msg = json.error || 'Gagal memperbarui produk.';
+        setAuthError(msg);
+        return msg;
+      }
+      setNotice('Produk berhasil diperbarui.');
+      await loadAll(token);
+      return null;
+    } catch {
+      const msg = 'Koneksi bermasalah saat memperbarui produk.';
+      setAuthError(msg);
+      return msg;
     }
-    setNotice('Produk berhasil diperbarui.');
-    await loadAll(token);
   }
 
   async function handleReplyMessage(e: FormEvent<HTMLFormElement>, userId: string) {
@@ -604,7 +625,17 @@ export default function AdminClient() {
 
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
         {[
-          { key: 'orders', label: `Pesanan (${orders.length})` },
+          {
+            key: 'orders',
+            label: (() => {
+              const needFulfill = orders.filter((o) =>
+                ['paid_pending_admin', 'paid_needs_review'].includes(o.status)
+              ).length;
+              return needFulfill > 0
+                ? `Pesanan (${needFulfill} perlu kirim)`
+                : `Pesanan (${orders.length})`;
+            })(),
+          },
           {
             key: 'sellers',
             label: (() => {
@@ -1269,20 +1300,49 @@ export default function AdminClient() {
                             ? `Ready: ${p.digitalCounts.available} (Reserved: ${p.digitalCounts.reserved}, Sold: ${p.digitalCounts.sold})`
                             : `Stok manual: ${p.manual_stock}`}
                         </p>
+                        {(!p.description?.trim() || !p.delivery_rules?.trim()) && (
+                          <p className="text-[11px] text-amber-300">
+                            {!p.description?.trim() && !p.delivery_rules?.trim()
+                              ? 'Deskripsi & cara kirim belum diisi'
+                              : !p.description?.trim()
+                                ? 'Deskripsi belum diisi'
+                                : 'Cara kirim belum diisi'}
+                          </p>
+                        )}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handlePatchProduct(p.id, { isActive: !p.is_active })}
-                      className={`min-h-[40px] px-3 rounded-xl text-xs font-bold border shrink-0 ${
-                        p.is_active
-                          ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border-slate-700'
-                          : 'bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border-emerald-500/40'
-                      }`}
-                    >
-                      {p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditingProductId((prev) => (prev === p.id ? null : p.id))
+                        }
+                        className="min-h-[40px] px-3 rounded-xl text-xs font-bold border bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-200 border-indigo-400/40 inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{editingProductId === p.id ? 'Tutup Edit' : 'Edit Detail'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePatchProduct(p.id, { isActive: !p.is_active })}
+                        className={`min-h-[40px] px-3 rounded-xl text-xs font-bold border shrink-0 cursor-pointer ${
+                          p.is_active
+                            ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border-slate-700'
+                            : 'bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border-emerald-500/40'
+                        }`}
+                      >
+                        {p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                      </button>
+                    </div>
                   </div>
+                  {editingProductId === p.id && (
+                    <ProductEditForm
+                      product={p}
+                      minPrice={0}
+                      onSave={(patch: ProductEditPatch) => handlePatchProduct(p.id, patch)}
+                      onCancel={() => setEditingProductId(null)}
+                    />
+                  )}
                   {token && (
                     <div className="pt-2 border-t border-slate-800/70">
                       <ImageUploadField

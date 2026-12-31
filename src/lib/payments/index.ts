@@ -43,3 +43,13 @@ export function isMockPaySimulatorEnabled(): boolean {
     process.env.ENABLE_MOCK_PAY_SIMULATOR === 'true'
   );
 }
+
+export function isPaymentSandboxMode(): boolean {
+  if (getActivePaymentMode() === 'manual_qris') return false;
+  const provider = getConfiguredProviderName();
+  if (provider === 'mock') return true;
+  if (provider === 'midtrans') {
+    return (process.env.MIDTRANS_IS_PRODUCTION || '').trim().toLowerCase() !== 'true';
+  }
+  return process.env.PAYMENT_ENV !== 'production';
+}

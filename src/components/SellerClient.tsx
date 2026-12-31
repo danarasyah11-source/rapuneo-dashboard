@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Package,
   PackageCheck,
+  Pencil,
   RefreshCw,
   Store,
   Wallet,
@@ -18,6 +19,7 @@ import { useApp } from '@/components/AppContext';
 import { formatIDR, getOrderStatusMeta } from '@/lib/format';
 import OrderChatPanel from '@/components/OrderChatPanel';
 import ImageUploadField from '@/components/ImageUploadField';
+import ProductEditForm, { type ProductEditPatch } from '@/components/ProductEditForm';
 
 interface SellerProfileState {
   userId: string;
@@ -32,6 +34,7 @@ interface SellerProduct {
   slug: string;
   name: string;
   description?: string;
+  delivery_rules?: string;
   delivery_eta?: string;
   fulfillment_type: 'auto_stock' | 'manual_queue';
   price_idr: number;
@@ -103,6 +106,7 @@ export default function SellerClient() {
 
   const [completingOrderId, setCompletingOrderId] = useState<string | null>(null);
   const [openChatOrderId, setOpenChatOrderId] = useState<string | null>(null);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
 
   const loadSellerDashboard = useCallback(async (tok: string) => {
     setLoading(true);
@@ -249,6 +253,32 @@ export default function SellerClient() {
     setNotice(nextImageUrl ? 'Foto produk diperbarui.' : 'Foto produk dihapus.');
     showToast(nextImageUrl ? 'Foto produk tersimpan' : 'Foto produk dihapus');
     await loadSellerDashboard(accessToken);
+  }
+
+  async function handleSaveProductEdit(productId: string, patch: ProductEditPatch): Promise<string | null> {
+    if (!accessToken) return 'Sesi tidak aktif. Masuk ulang terlebih dahulu.';
+    setNotice('');
+    setErrorMsg('');
+    try {
+      const res = await fetch('/api/seller/products', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ id: productId, ...patch }),
+      });
+      const j = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        return j.error || 'Gagal menyimpan perubahan produk.';
+      }
+      setNotice('Detail produk berhasil diperbarui.');
+      showToast('Produk diperbarui');
+      await loadSellerDashboard(accessToken);
+      return null;
+    } catch {
+      return 'Koneksi bermasalah saat menyimpan perubahan produk.';
+    }
   }
 
   async function handleToggleProduct(productId: string, nextActive: boolean) {
@@ -452,11 +482,23 @@ export default function SellerClient() {
       )}
 
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-        {[
-          { key: 'products', label: `Produk Saya (${products.length})`, icon: Package },
-          { key: 'stock', label: `Stok Kode (${autoProducts.length})`, icon: KeyRound },
-          { key: 'orders', label: `Pesanan Masuk (${orders.length})`, icon: PackageCheck },
-        ].map(({ key, label, icon: Icon }) => (
+        {(() => {
+          const needFulfill = orders.filter((o) =>
+            ['paid_pending_admin', 'paid_needs_review'].includes(o.status)
+          ).length;
+          return [
+            { key: 'products', label: `Produk Saya (${products.length})`, icon: Package },
+            { key: 'stock', label: `Stok Kode (${autoProducts.length})`, icon: KeyRound },
+            {
+              key: 'orders',
+              label:
+                needFulfill > 0
+                  ? `Pesanan Masuk (${needFulfill} perlu kirim)`
+                  : `Pesanan Masuk (${orders.length})`,
+              icon: PackageCheck,
+            },
+          ];
+        })().map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             type="button"
@@ -685,20 +727,49 @@ export default function SellerClient() {
                             ? `Ready: ${p.digitalCounts.available} (Terjual: ${p.digitalCounts.sold})`
                             : `Stok manual: ${p.manual_stock}`}
                         </p>
+                        {(!p.description?.trim() || !p.delivery_rules?.trim()) && (
+                          <p className="text-[11px] text-amber-300">
+                            {!p.description?.trim() && !p.delivery_rules?.trim()
+                              ? 'Deskripsi & cara kirim belum diisi'
+                              : !p.description?.trim()
+                                ? 'Deskripsi belum diisi'
+                                : 'Cara kirim belum diisi'}
+                          </p>
+                        )}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleProduct(p.id, !p.is_active)}
-                      className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold border shrink-0 cursor-pointer ${
-                        p.is_active
-                          ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border-slate-700'
-                          : 'bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border-emerald-500/40'
-                      }`}
-                    >
-                      {p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditingProductId((prev) => (prev === p.id ? null : p.id))
+                        }
+                        className="min-h-[40px] px-3 rounded-xl text-xs font-bold border bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-200 border-indigo-400/40 inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{editingProductId === p.id ? 'Tutup Edit' : 'Edit Detail'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleProduct(p.id, !p.is_active)}
+                        className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold border shrink-0 cursor-pointer ${
+                          p.is_active
+                            ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border-slate-700'
+                            : 'bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border-emerald-500/40'
+                        }`}
+                      >
+                        {p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                      </button>
+                    </div>
                   </div>
+                  {editingProductId === p.id && (
+                    <ProductEditForm
+                      product={p}
+                      minPrice={1000}
+                      onSave={(patch) => handleSaveProductEdit(p.id, patch)}
+                      onCancel={() => setEditingProductId(null)}
+                    />
+                  )}
                   {accessToken && (
                     <div className="pt-2 border-t border-slate-800/70">
                       <ImageUploadField

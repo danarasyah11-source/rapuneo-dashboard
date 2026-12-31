@@ -133,6 +133,7 @@ export async function POST(request: Request) {
 
 const updateProductSchema = z.object({
   id: z.string().uuid(),
+  name: z.string().trim().min(2, 'Nama produk minimal 2 karakter.').max(100).optional(),
   priceIdr: z.number().int().min(0).max(999999999).optional(),
   manualStock: z.number().int().min(0).max(999999).optional(),
   isActive: z.boolean().optional(),
@@ -169,6 +170,7 @@ export async function PATCH(request: Request) {
 
   const d = parsed.data;
   const patch: Record<string, unknown> = {};
+  if (d.name !== undefined) patch.name = d.name;
   if (d.priceIdr !== undefined) patch.price_idr = d.priceIdr;
   if (d.manualStock !== undefined) patch.manual_stock = d.manualStock;
   if (d.isActive !== undefined) patch.is_active = d.isActive;

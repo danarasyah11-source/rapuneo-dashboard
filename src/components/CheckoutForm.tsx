@@ -21,6 +21,7 @@ interface CheckoutFormProps {
   storeOpen: boolean;
   defaultPaymentMode: 'auto_gateway' | 'manual_qris';
   paymentProvider?: string;
+  isSandbox?: boolean;
   mockSimulatorEnabled: boolean;
 }
 
@@ -62,6 +63,7 @@ export default function CheckoutForm({
   storeOpen,
   defaultPaymentMode,
   paymentProvider = 'manual',
+  isSandbox = false,
   mockSimulatorEnabled,
 }: CheckoutFormProps) {
   const { accessToken, profile, authLoading, refreshBuyerData } = useApp();
@@ -521,6 +523,15 @@ export default function CheckoutForm({
         </div>
       )}
 
+      {isSandbox && preferredMode === 'auto_gateway' && (
+        <div
+          role="note"
+          className="rounded-xl bg-amber-500/15 border border-amber-400/35 px-3.5 py-2.5 text-xs text-amber-100 leading-relaxed"
+        >
+          <strong>Mode Uji Coba (Sandbox):</strong> Pembayaran otomatis sedang dalam tahap review Midtrans dan belum memotong uang asli.
+        </div>
+      )}
+
       <div className="pt-2 border-t border-slate-800 space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-sm text-slate-400">Estimasi Total</span>
@@ -548,6 +559,18 @@ export default function CheckoutForm({
                       ? 'Stok Habis'
                       : `Buat Pesanan • ${formatIdr(estimatedTotal)}`}
         </button>
+
+        <p className="text-[11px] text-slate-400 text-center leading-relaxed">
+          Dengan membuat pesanan, kamu menyetujui{' '}
+          <Link href="/syarat-ketentuan" className="text-indigo-300 hover:text-indigo-200 underline underline-offset-2">
+            Syarat &amp; Ketentuan
+          </Link>{' '}
+          dan{' '}
+          <Link href="/kebijakan-refund" className="text-indigo-300 hover:text-indigo-200 underline underline-offset-2">
+            Kebijakan Refund
+          </Link>{' '}
+          RAPUNEO.
+        </p>
       </div>
     </form>
   );

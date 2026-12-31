@@ -1,6 +1,6 @@
 import CatalogClient, { type PublicCategory, type PublicProduct } from '@/components/CatalogClient';
 import { getSupabaseAdminClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
-import { getActivePaymentMode, getConfiguredProviderName } from '@/lib/payments';
+import { getActivePaymentMode, getConfiguredProviderName, isPaymentSandboxMode } from '@/lib/payments';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +14,7 @@ export default async function HomePage() {
         storeOpen={true}
         paymentMode={getActivePaymentMode()}
         paymentProvider={getConfiguredProviderName()}
+        isSandbox={isPaymentSandboxMode()}
       />
     );
   }
@@ -48,6 +49,7 @@ export default async function HomePage() {
         paymentProvider={
           effectiveMode === 'manual_qris' ? 'manual' : getConfiguredProviderName()
         }
+        isSandbox={effectiveMode === 'manual_qris' ? false : isPaymentSandboxMode()}
       />
     );
   } catch {
@@ -59,6 +61,7 @@ export default async function HomePage() {
         storeOpen={true}
         paymentMode={getActivePaymentMode()}
         paymentProvider={getConfiguredProviderName()}
+        isSandbox={isPaymentSandboxMode()}
       />
     );
   }

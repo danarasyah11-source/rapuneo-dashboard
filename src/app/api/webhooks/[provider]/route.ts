@@ -73,7 +73,7 @@ export async function POST(
         try {
           const { data: ord } = await supabase
             .from('orders')
-            .select('buyer_user_id, order_code, product_name_snapshot')
+            .select('buyer_user_id, seller_id, order_code, product_name_snapshot')
             .eq('id', result.order_id)
             .maybeSingle();
 
@@ -82,13 +82,30 @@ export async function POST(
               result.status === 'paid_fulfilled'
                 ? `Pembayaran ${ord.order_code} lunas — kode terbuka`
                 : result.status === 'paid_pending_admin'
-                  ? `Pembayaran ${ord.order_code} lunas — masuk antrean`
+                  ? `Pembayaran ${ord.order_code} lunas — menunggu pengiriman penjual`
                   : `Pembayaran ${ord.order_code} diterima — perlu review admin`;
             await supabase.from('buyer_notifications').insert({
               user_id: ord.buyer_user_id,
               order_id: result.order_id,
               title,
               body: `Cek detail pesanan ${ord.product_name_snapshot} di tab Transaksi.`,
+            });
+          }
+
+          if (ord?.seller_id && ord.seller_id !== ord.buyer_user_id) {
+            const sellerTitle =
+              result.status === 'paid_fulfilled'
+                ? `Pesanan baru ${ord.order_code} lunas (terkirim otomatis)`
+                : `Pesanan baru ${ord.order_code} lunas — segera kirim!`;
+            const sellerBody =
+              result.status === 'paid_fulfilled'
+                ? `${ord.product_name_snapshot} telah lunas dan kode dikirim otomatis ke pembeli.`
+                : `Pembeli sudah membayar ${ord.product_name_snapshot}. Buka Dashboard Penjual (/penjual) untuk memproses & chat pembeli.`;
+            await supabase.from('buyer_notifications').insert({
+              user_id: ord.seller_id,
+              order_id: result.order_id,
+              title: sellerTitle,
+              body: sellerBody,
             });
           }
         } catch {

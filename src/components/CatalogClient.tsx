@@ -52,6 +52,7 @@ interface CatalogClientProps {
   storeOpen: boolean;
   paymentMode: 'auto_gateway' | 'manual_qris';
   paymentProvider: string;
+  isSandbox?: boolean;
 }
 
 function getCategoryStyle(slug: string) {
@@ -111,6 +112,7 @@ export default function CatalogClient({
   storeOpen,
   paymentMode,
   paymentProvider,
+  isSandbox = false,
 }: CatalogClientProps) {
   const { profile, searchQuery, setSearchQuery, favoriteIds, toggleFavorite, addToCart } = useApp();
   const [selectedCategory, setSelectedCategory] = useState('ALL');
@@ -184,7 +186,7 @@ export default function CatalogClient({
   const paymentBadgeLabel =
     paymentMode === 'manual_qris'
       ? 'QRIS Manual'
-      : paymentProvider === 'mock'
+      : isSandbox || paymentProvider === 'mock'
         ? 'QRIS Sandbox'
         : 'QRIS Otomatis';
 
@@ -204,8 +206,21 @@ export default function CatalogClient({
           />
           {storeOpen ? 'Toko Buka' : 'Toko Tutup Sementara'}
         </span>
-        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-200 border border-indigo-400/35">
-          <Zap className="w-3 h-3 text-emerald-400" aria-hidden="true" />
+        <span
+          className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold border ${
+            paymentMode !== 'manual_qris' && (isSandbox || paymentProvider === 'mock')
+              ? 'bg-amber-500/15 text-amber-200 border-amber-400/40'
+              : 'bg-indigo-500/15 text-indigo-200 border-indigo-400/35'
+          }`}
+        >
+          <Zap
+            className={`w-3 h-3 ${
+              paymentMode !== 'manual_qris' && (isSandbox || paymentProvider === 'mock')
+                ? 'text-amber-300'
+                : 'text-emerald-400'
+            }`}
+            aria-hidden="true"
+          />
           <span>{paymentBadgeLabel}</span>
         </span>
         <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-slate-900/90 text-slate-300 border border-slate-700/80">

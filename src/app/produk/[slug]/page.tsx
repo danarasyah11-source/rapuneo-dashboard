@@ -8,6 +8,7 @@ import {
   getActivePaymentMode,
   getConfiguredProviderName,
   isMockPaySimulatorEnabled,
+  isPaymentSandboxMode,
 } from '@/lib/payments';
 
 export const dynamic = 'force-dynamic';
@@ -60,6 +61,7 @@ export default async function ProductDetailPage({
     envMode === 'manual_qris' || dbMode === 'manual_qris' ? 'manual_qris' : 'auto_gateway';
   const paymentProvider =
     defaultPaymentMode === 'manual_qris' ? 'manual' : getConfiguredProviderName();
+  const isSandbox = defaultPaymentMode === 'manual_qris' ? false : isPaymentSandboxMode();
 
   return (
     <div className="space-y-5">
@@ -142,6 +144,7 @@ export default async function ProductDetailPage({
           storeOpen={settings?.store_open ?? true}
           defaultPaymentMode={defaultPaymentMode}
           paymentProvider={paymentProvider}
+          isSandbox={isSandbox}
           mockSimulatorEnabled={isMockPaySimulatorEnabled()}
         />
       </div>
