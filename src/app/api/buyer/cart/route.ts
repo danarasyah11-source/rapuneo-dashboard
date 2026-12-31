@@ -100,6 +100,19 @@ export async function POST(request: Request) {
   const { productId, qty, robloxUsername } = parsed.data;
   const supabase = getSupabaseAdminClient();
 
+  const { data: targetProduct } = await supabase
+    .from('products')
+    .select('id, seller_id')
+    .eq('id', productId)
+    .maybeSingle();
+
+  if (targetProduct?.seller_id && String(targetProduct.seller_id) === buyer.userId) {
+    return NextResponse.json(
+      { error: 'Kamu tidak bisa menambahkan produk tokomu sendiri ke keranjang.' },
+      { status: 400 }
+    );
+  }
+
   const { data: existing } = await supabase
     .from('buyer_cart_items')
     .select('qty, roblox_username')
@@ -157,6 +170,19 @@ export async function PATCH(request: Request) {
 
   const { productId, qty, robloxUsername } = parsed.data;
   const supabase = getSupabaseAdminClient();
+
+  const { data: targetProduct } = await supabase
+    .from('products')
+    .select('id, seller_id')
+    .eq('id', productId)
+    .maybeSingle();
+
+  if (targetProduct?.seller_id && String(targetProduct.seller_id) === buyer.userId) {
+    return NextResponse.json(
+      { error: 'Kamu tidak bisa menambahkan produk tokomu sendiri ke keranjang.' },
+      { status: 400 }
+    );
+  }
 
   const { error } = await supabase.from('buyer_cart_items').upsert(
     {

@@ -79,6 +79,11 @@ export default async function ProductDetailPage({
             <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
               {product.category_name}
             </span>
+            {product.shop_name && (
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-slate-200 border border-slate-700">
+                Toko: {product.shop_name}
+              </span>
+            )}
             <span
               className={`px-2.5 py-1 rounded-full text-[11px] font-bold border inline-flex items-center gap-1 ${
                 isAuto

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getOptionalBuyer } from '@/lib/supabase/auth-buyer';
+import { requireBuyer } from '@/lib/supabase/auth-buyer';
 import { getSupabaseAdminClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
 import {
   normalizeContact,
@@ -31,6 +31,14 @@ export async function POST(request: Request) {
     );
   }
 
+  const buyer = await requireBuyer(request);
+  if (!buyer) {
+    return NextResponse.json(
+      { error: 'Silakan masuk atau daftar akun pembeli terlebih dahulu untuk checkout.' },
+      { status: 401 }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -48,7 +56,6 @@ export async function POST(request: Request) {
 
   const { productId, qty, buyerContact, robloxUsername, preferredMode } = parsed.data;
   const supabase = getSupabaseAdminClient();
-  const buyer = await getOptionalBuyer(request);
 
   try {
     const [{ data: settings }, { data: targetProduct }] = await Promise.all([
@@ -65,7 +72,7 @@ export async function POST(request: Request) {
     ]);
 
     const productSellerId = targetProduct?.seller_id ? String(targetProduct.seller_id) : null;
-    if (productSellerId && buyer && productSellerId === buyer.userId) {
+    if (productSellerId && productSellerId === buyer.userId) {
       return NextResponse.json(
         { error: 'Kamu tidak bisa membeli produk dari tokomu sendiri.' },
         { status: 400 }
@@ -155,30 +162,24 @@ export async function POST(request: Request) {
       expires_at: string;
     };
 
-    const orderPatch: Record<string, unknown> = {};
-    if (buyer) orderPatch.buyer_user_id = buyer.userId;
-    if (productSellerId) orderPatch.seller_id = productSellerId;
-
-    if (Object.keys(orderPatch).length > 0 || buyer) {
-      try {
-        const tasks: PromiseLike<unknown>[] = [];
-        if (Object.keys(orderPatch).length > 0) {
-          tasks.push(supabase.from('orders').update(orderPatch).eq('id', order.order_id));
-        }
-        if (buyer) {
-          tasks.push(
-            supabase.from('buyer_notifications').insert({
-              user_id: buyer.userId,
-              order_id: order.order_id,
-              title: `Pesanan ${order.order_code} dibuat`,
-              body: `Selesaikan pembayaran Rp${order.total_idr.toLocaleString('id-ID')} untuk ${order.product_name}.`,
-            })
-          );
-        }
-        await Promise.all(tasks);
-      } catch {
-        // Non-blocking
-      }
+    try {
+      await Promise.all([
+        supabase
+          .from('orders')
+          .update({
+            buyer_user_id: buyer.userId,
+            seller_id: productSellerId,
+          })
+          .eq('id', order.order_id),
+        supabase.from('buyer_notifications').insert({
+          user_id: buyer.userId,
+          order_id: order.order_id,
+          title: `Pesanan ${order.order_code} dibuat`,
+          body: `Selesaikan pembayaran Rp${order.total_idr.toLocaleString('id-ID')} untuk ${order.product_name}.`,
+        }),
+      ]);
+    } catch {
+      // Non-blocking
     }
 
     const appUrl = (process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin).replace(/\/$/, '');

@@ -62,7 +62,7 @@ export default function CheckoutForm({
   defaultPaymentMode,
   mockSimulatorEnabled,
 }: CheckoutFormProps) {
-  const { accessToken, profile, refreshBuyerData } = useApp();
+  const { accessToken, profile, authLoading, refreshBuyerData } = useApp();
   const [qty, setQty] = useState(1);
   const [buyerContact, setBuyerContact] = useState('');
   const [robloxUsername, setRobloxUsername] = useState('');
@@ -86,6 +86,10 @@ export default function CheckoutForm({
     product.fulfillment_type === 'manual_queue' || product.requires_roblox_username;
   const maxStock = Math.max(0, product.available_stock);
   const estimatedTotal = product.price_idr * qty;
+  const isOwnProduct = Boolean(
+    profile?.userId && product.seller_id && profile.userId === product.seller_id
+  );
+  const needsLogin = !authLoading && !accessToken;
 
   async function copyValue(key: string, value: string) {
     try {
@@ -101,6 +105,15 @@ export default function CheckoutForm({
     e.preventDefault();
     setErrorMsg('');
 
+    if (authLoading) return;
+    if (!accessToken) {
+      setErrorMsg('Silakan masuk atau daftar akun pembeli terlebih dahulu di tab Akun.');
+      return;
+    }
+    if (isOwnProduct) {
+      setErrorMsg('Kamu tidak bisa membeli produk dari tokomu sendiri.');
+      return;
+    }
     if (!storeOpen) {
       setErrorMsg('Toko sedang tutup sementara. Coba lagi saat toko buka.');
       return;
@@ -120,8 +133,10 @@ export default function CheckoutForm({
 
     setSubmitting(true);
     try {
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      };
 
       const res = await fetch('/api/checkout', {
         method: 'POST',
@@ -429,6 +444,40 @@ export default function CheckoutForm({
         </label>
       </fieldset>
 
+      {needsLogin && (
+        <div className="rounded-2xl bg-indigo-500/15 border border-indigo-400/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-indigo-100">
+          <div className="space-y-0.5">
+            <p className="font-bold text-white">Akun Pembeli Diperlukan</p>
+            <p className="text-indigo-200/90">
+              Masuk atau daftar akun dulu sebelum membuat pesanan.
+            </p>
+          </div>
+          <Link
+            href="/akun"
+            className="min-h-[42px] px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold inline-flex items-center justify-center shrink-0"
+          >
+            Masuk / Daftar
+          </Link>
+        </div>
+      )}
+
+      {isOwnProduct && (
+        <div className="rounded-2xl bg-amber-500/15 border border-amber-400/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-amber-100">
+          <div className="space-y-0.5">
+            <p className="font-bold text-white">Ini Produk Tokomu Sendiri</p>
+            <p className="text-amber-100/90">
+              Kamu tidak bisa membeli produk milikmu sendiri memakai akun yang sama.
+            </p>
+          </div>
+          <Link
+            href="/penjual"
+            className="min-h-[42px] px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-200 text-xs font-bold inline-flex items-center justify-center shrink-0"
+          >
+            Kelola Toko
+          </Link>
+        </div>
+      )}
+
       {errorMsg && (
         <div
           role="alert"
@@ -449,16 +498,22 @@ export default function CheckoutForm({
 
         <button
           type="submit"
-          disabled={submitting || !storeOpen || maxStock <= 0}
+          disabled={submitting || authLoading || needsLogin || isOwnProduct || !storeOpen || maxStock <= 0}
           className="w-full min-h-[52px] rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-50 text-white text-sm sm:text-base font-extrabold transition"
         >
           {submitting
             ? 'Membuat Pesanan...'
-            : !storeOpen
-              ? 'Toko Tutup Sementara'
-              : maxStock <= 0
-                ? 'Stok Habis'
-                : `Buat Pesanan • ${formatIdr(estimatedTotal)}`}
+            : authLoading
+              ? 'Memeriksa Akun...'
+              : needsLogin
+                ? 'Masuk Akun untuk Membeli'
+                : isOwnProduct
+                  ? 'Ini Produk Tokomu Sendiri'
+                  : !storeOpen
+                    ? 'Toko Tutup Sementara'
+                    : maxStock <= 0
+                      ? 'Stok Habis'
+                      : `Buat Pesanan • ${formatIdr(estimatedTotal)}`}
         </button>
       </div>
     </form>

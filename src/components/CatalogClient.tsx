@@ -104,7 +104,7 @@ export default function CatalogClient({
   paymentMode,
   paymentProvider,
 }: CatalogClientProps) {
-  const { searchQuery, setSearchQuery, favoriteIds, toggleFavorite, addToCart } = useApp();
+  const { profile, searchQuery, setSearchQuery, favoriteIds, toggleFavorite, addToCart } = useApp();
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [showTips, setShowTips] = useState(true);
   const [scrollRatio, setScrollRatio] = useState(0);
@@ -414,6 +414,7 @@ export default function CatalogClient({
           >
             {quickPicks.map((p) => {
               const isFav = favoriteIds.has(p.id);
+              const isOwn = Boolean(profile?.userId && p.seller_id && profile.userId === p.seller_id);
               return (
                 <article
                   key={`quick-${p.id}`}
@@ -448,12 +449,12 @@ export default function CatalogClient({
                     </span>
                     <button
                       type="button"
-                      disabled={p.available_stock <= 0}
+                      disabled={p.available_stock <= 0 || isOwn}
                       onClick={() => addToCart({ productId: p.id, qty: 1 })}
                       className="min-h-[36px] px-3 rounded-xl border border-indigo-400/50 bg-indigo-500/15 hover:bg-indigo-500/25 disabled:opacity-40 text-xs font-bold text-indigo-200 inline-flex items-center gap-1 cursor-pointer"
                     >
                       <ShoppingCart className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Keranjang</span>
+                      <span>{isOwn ? 'Tokomu' : 'Keranjang'}</span>
                     </button>
                   </div>
                 </article>
@@ -491,6 +492,7 @@ export default function CatalogClient({
               const outOfStock = p.available_stock <= 0;
               const isAuto = p.fulfillment_type === 'auto_stock';
               const isFav = favoriteIds.has(p.id);
+              const isOwn = Boolean(profile?.userId && p.seller_id && profile.userId === p.seller_id);
 
               return (
                 <article
@@ -584,8 +586,9 @@ export default function CatalogClient({
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
-                        disabled={outOfStock}
-                        aria-label={`Tambah ${p.name} ke keranjang`}
+                        disabled={outOfStock || isOwn}
+                        title={isOwn ? 'Produk tokomu sendiri' : 'Tambah ke keranjang'}
+                        aria-label={isOwn ? `Produk tokomu sendiri: ${p.name}` : `Tambah ${p.name} ke keranjang`}
                         onClick={() => addToCart({ productId: p.id, qty: 1 })}
                         className="min-w-[44px] min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-100 flex items-center justify-center cursor-pointer"
                       >
@@ -594,12 +597,12 @@ export default function CatalogClient({
                       <Link
                         href={`/produk/${p.slug}`}
                         className={`min-h-[44px] px-3.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 transition ${
-                          outOfStock
-                            ? 'bg-slate-800 text-slate-400 hover:bg-slate-700'
+                          outOfStock || isOwn
+                            ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                             : 'bg-indigo-600 hover:bg-indigo-500 text-white'
                         }`}
                       >
-                        <span>{outOfStock ? 'Lihat' : 'Beli'}</span>
+                        <span>{isOwn ? 'Tokomu' : outOfStock ? 'Lihat' : 'Beli'}</span>
                         <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </Link>
                     </div>
