@@ -1072,13 +1072,15 @@ export default function AdminClient() {
                         </button>
                       </>
                     )}
-                    {(o.status === 'paid_pending_admin' || o.status === 'paid_needs_review') && (
+                    {(o.status === 'paid_pending_admin' ||
+                      o.status === 'paid_needs_review' ||
+                      o.status === 'delivered') && (
                       <button
                         type="button"
                         onClick={() => handleOrderAction(o.id, 'complete_manual_queue')}
                         className="min-h-[40px] px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
                       >
-                        Tandai Selesai
+                        {o.status === 'delivered' ? 'Paksa Selesai' : 'Tandai Selesai'}
                       </button>
                     )}
                   </div>

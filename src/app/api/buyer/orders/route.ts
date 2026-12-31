@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const { data: orders, error } = await supabase
     .from('orders')
     .select(
-      'id, order_code, product_name_snapshot, fulfillment_type_snapshot, qty, unit_price_idr, unique_code, total_idr, roblox_username, payment_mode, payment_provider, status, expires_at, created_at, paid_at, fulfilled_at, completed_at'
+      'id, order_code, product_name_snapshot, fulfillment_type_snapshot, qty, unit_price_idr, unique_code, total_idr, roblox_username, payment_mode, payment_provider, status, expires_at, created_at, paid_at, fulfilled_at, delivered_at, auto_complete_at, confirmed_by_buyer_at, completed_at'
     )
     .eq('buyer_user_id', buyer.userId)
     .order('created_at', { ascending: false })
@@ -73,18 +73,40 @@ export async function GET(request: Request) {
 
   const allOrderIds = (orders || []).map((o) => String(o.id));
   const unreadChatByOrder = new Map<string, number>();
+  const reviewByOrder = new Map<
+    string,
+    { id: string; rating: number; comment: string; createdAt: string }
+  >();
+
   if (allOrderIds.length > 0) {
-    const { data: unreadRows } = await supabase
-      .from('order_messages')
-      .select('order_id')
-      .in('order_id', allOrderIds)
-      .neq('sender_role', 'buyer')
-      .eq('is_read_by_buyer', false);
+    const [{ data: unreadRows }, { data: reviewRows }] = await Promise.all([
+      supabase
+        .from('order_messages')
+        .select('order_id')
+        .in('order_id', allOrderIds)
+        .neq('sender_role', 'buyer')
+        .eq('is_read_by_buyer', false),
+      supabase
+        .from('product_reviews')
+        .select('id, order_id, rating, comment, created_at')
+        .in('order_id', allOrderIds),
+    ]);
 
     for (const r of unreadRows || []) {
       const key = String(r.order_id || '');
       if (!key) continue;
       unreadChatByOrder.set(key, (unreadChatByOrder.get(key) || 0) + 1);
+    }
+
+    for (const rv of reviewRows || []) {
+      const key = String(rv.order_id || '');
+      if (!key) continue;
+      reviewByOrder.set(key, {
+        id: String(rv.id),
+        rating: Number(rv.rating),
+        comment: String(rv.comment || ''),
+        createdAt: String(rv.created_at),
+      });
     }
   }
 
@@ -105,7 +127,12 @@ export async function GET(request: Request) {
       expiresAt: o.expires_at,
       createdAt: o.created_at,
       paidAt: o.paid_at,
+      deliveredAt: o.delivered_at,
+      autoCompleteAt: o.auto_complete_at,
+      confirmedByBuyerAt: o.confirmed_by_buyer_at,
+      completedAt: o.completed_at,
       digitalSecrets: secretsByOrder.get(String(o.id)) || [],
+      review: reviewByOrder.get(String(o.id)) || null,
     })),
   });
 }

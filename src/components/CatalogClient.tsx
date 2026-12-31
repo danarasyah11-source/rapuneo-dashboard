@@ -14,12 +14,14 @@ import {
   ShieldCheck,
   ShoppingCart,
   Sparkles,
+  Star,
   UserCircle2,
   X,
   Zap,
 } from 'lucide-react';
 import { useApp } from '@/components/AppContext';
 import { formatIDR } from '@/lib/format';
+import { formatRatingScore, type ReviewSummary } from '@/lib/reviews';
 
 export interface PublicCategory {
   slug: string;
@@ -53,6 +55,7 @@ interface CatalogClientProps {
   paymentMode: 'auto_gateway' | 'manual_qris';
   paymentProvider: string;
   isSandbox?: boolean;
+  ratingMap?: Record<string, ReviewSummary>;
 }
 
 function getCategoryStyle(slug: string) {
@@ -113,6 +116,7 @@ export default function CatalogClient({
   paymentMode,
   paymentProvider,
   isSandbox = false,
+  ratingMap = {},
 }: CatalogClientProps) {
   const { profile, searchQuery, setSearchQuery, favoriteIds, toggleFavorite, addToCart } = useApp();
   const [selectedCategory, setSelectedCategory] = useState('ALL');
@@ -644,10 +648,20 @@ export default function CatalogClient({
                       )}
 
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-0.5">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
-                          <span>{p.delivery_eta}</span>
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Clock className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                            <span>{p.delivery_eta}</span>
+                          </span>
+                          {ratingMap[p.id] && ratingMap[p.id].count > 0 && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/30 text-amber-200 font-bold text-[11px] tabular-nums">
+                              <Star className="w-3 h-3 text-amber-400 fill-amber-400" aria-hidden="true" />
+                              <span>
+                                {formatRatingScore(ratingMap[p.id].avg)} ({ratingMap[p.id].count})
+                              </span>
+                            </span>
+                          )}
+                        </div>
                         {p.shop_name && (
                           <span className="px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700/80 text-slate-300 font-semibold truncate max-w-[140px]">
                             {p.shop_name}

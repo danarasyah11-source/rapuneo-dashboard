@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test:payments": "node scripts/test-webhook-flow.mjs",
     "test:chat": "node scripts/test-order-chat.mjs",
-    "test:media": "node scripts/test-media-validation.mjs"
+    "test:media": "node scripts/test-media-validation.mjs",
+    "test:reviews": "node scripts/test-reviews.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

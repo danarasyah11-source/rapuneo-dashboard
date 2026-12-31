@@ -78,9 +78,9 @@ export async function POST(request: Request) {
   }
 
   if (action === 'complete_manual_queue') {
-    if (!['paid_pending_admin', 'paid_needs_review'].includes(order.status)) {
+    if (!['paid_pending_admin', 'paid_needs_review', 'delivered'].includes(order.status)) {
       return NextResponse.json(
-        { error: 'Hanya pesanan lunas yang menunggu proses/review yang bisa ditandai selesai.' },
+        { error: 'Hanya pesanan lunas yang menunggu proses/review/konfirmasi yang bisa ditandai selesai.' },
         { status: 409 }
       );
     }

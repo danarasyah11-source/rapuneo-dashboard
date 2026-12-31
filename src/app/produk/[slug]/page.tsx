@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Clock, Info, ShieldCheck, Zap } from 'lucide-react';
+import { ArrowLeft, Clock, Info, ShieldCheck, Star, Zap } from 'lucide-react';
 import CheckoutForm from '@/components/CheckoutForm';
 import type { PublicProduct } from '@/components/CatalogClient';
+import { StarDisplay } from '@/components/OrderReviewForm';
 import { getSupabaseAdminClient, isSupabaseServerConfigured } from '@/lib/supabase/server';
 import {
   getActivePaymentMode,
@@ -10,6 +11,7 @@ import {
   isMockPaySimulatorEnabled,
   isPaymentSandboxMode,
 } from '@/lib/payments';
+import { computeRatingSummary, formatRatingScore } from '@/lib/reviews';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,6 +55,16 @@ export default async function ProductDetailPage({
     notFound();
   }
 
+  const { data: reviewRows } = await supabase
+    .from('product_reviews')
+    .select('id, rating, comment, buyer_display_name, created_at')
+    .eq('product_id', product.id)
+    .order('created_at', { ascending: false })
+    .limit(20);
+
+  const reviews = reviewRows || [];
+  const ratingSummary = computeRatingSummary(reviews.map((r) => Number(r.rating)));
+
   const isAuto = product.fulfillment_type === 'auto_stock';
   const envMode = getActivePaymentMode();
   const dbMode =
@@ -92,6 +104,14 @@ export default async function ProductDetailPage({
             {product.shop_name && (
               <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-slate-200 border border-slate-700">
                 Toko: {product.shop_name}
+              </span>
+            )}
+            {ratingSummary.count > 0 && (
+              <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/35 inline-flex items-center gap-1 tabular-nums">
+                <Star className="w-3 h-3 text-amber-400 fill-amber-400" aria-hidden="true" />
+                <span>
+                  {formatRatingScore(ratingSummary.avg)} ({ratingSummary.count})
+                </span>
               </span>
             )}
             <span
@@ -148,6 +168,54 @@ export default async function ProductDetailPage({
           mockSimulatorEnabled={isMockPaySimulatorEnabled()}
         />
       </div>
+
+      <section className="glass-card rounded-3xl p-5 sm:p-6 border border-slate-800 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+            <Star className="w-4 h-4 text-amber-400 fill-amber-400" aria-hidden="true" />
+            <span>Ulasan Pembeli Terverifikasi</span>
+          </h2>
+          {ratingSummary.count > 0 && (
+            <span className="text-xs font-bold text-amber-300 tabular-nums">
+              Rata-rata {formatRatingScore(ratingSummary.avg)} / 5 dari {ratingSummary.count} ulasan
+            </span>
+          )}
+        </div>
+
+        {reviews.length === 0 ? (
+          <p className="text-xs sm:text-sm text-slate-400">
+            Belum ada ulasan untuk produk ini. Ulasan muncul otomatis setelah pembeli mengonfirmasi pesanan diterima.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {reviews.map((rv) => (
+              <article
+                key={rv.id}
+                className="rounded-2xl bg-slate-950/70 border border-slate-800 p-4 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-white truncate">
+                    {rv.buyer_display_name}
+                  </span>
+                  <StarDisplay rating={Number(rv.rating)} size="xs" />
+                </div>
+                {rv.comment && (
+                  <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-line">
+                    {rv.comment}
+                  </p>
+                )}
+                <p className="text-[11px] text-slate-500">
+                  {new Date(rv.created_at).toLocaleDateString('id-ID', {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}
+                </p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

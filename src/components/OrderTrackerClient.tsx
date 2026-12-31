@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   AlertCircle,
   Check,
+  CheckCircle2,
   Copy,
   ExternalLink,
   KeyRound,
@@ -13,10 +14,13 @@ import {
   QrCode,
   RefreshCw,
   Search,
+  Star,
 } from 'lucide-react';
 import { getOrderStatusMeta } from '@/lib/format';
+import { canBuyerConfirmOrder, canBuyerReviewOrder } from '@/lib/reviews';
 import { useApp } from '@/components/AppContext';
 import OrderChatPanel from '@/components/OrderChatPanel';
+import OrderReviewForm, { StarDisplay, type SavedOrderReview } from '@/components/OrderReviewForm';
 
 interface BuyerOrderRow {
   id: string;
@@ -31,7 +35,12 @@ interface BuyerOrderRow {
   unreadChatCount?: number;
   status: string;
   createdAt: string;
+  deliveredAt?: string | null;
+  autoCompleteAt?: string | null;
+  confirmedByBuyerAt?: string | null;
+  completedAt?: string | null;
   digitalSecrets: string[];
+  review?: SavedOrderReview | null;
 }
 
 interface OrderTrackerClientProps {
@@ -83,7 +92,7 @@ export default function OrderTrackerClient({
   initialOrderCode,
   initialContact,
 }: OrderTrackerClientProps) {
-  const { accessToken } = useApp();
+  const { accessToken, showToast } = useApp();
   const [orderCode, setOrderCode] = useState(initialOrderCode);
   const [buyerContact, setBuyerContact] = useState(initialContact);
   const [loading, setLoading] = useState(false);
@@ -93,6 +102,47 @@ export default function OrderTrackerClient({
   const [myOrders, setMyOrders] = useState<BuyerOrderRow[]>([]);
   const [loadingMine, setLoadingMine] = useState(false);
   const [openChatOrderId, setOpenChatOrderId] = useState<string | null>(null);
+  const [confirmingOrderId, setConfirmingOrderId] = useState<string | null>(null);
+  const [openReviewOrderId, setOpenReviewOrderId] = useState<string | null>(null);
+
+  async function handleConfirmReceived(orderId: string) {
+    if (!accessToken) return;
+    setConfirmingOrderId(orderId);
+    setErrorMsg('');
+    try {
+      const res = await fetch('/api/buyer/orders/confirm', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ orderId }),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string; confirmedAt?: string };
+      if (!res.ok || !json.ok) {
+        showToast(json.error || 'Gagal mengonfirmasi pesanan.', 'error');
+        return;
+      }
+      setMyOrders((prev) =>
+        prev.map((row) =>
+          row.id === orderId
+            ? {
+                ...row,
+                status: 'completed',
+                confirmedByBuyerAt: json.confirmedAt || new Date().toISOString(),
+                completedAt: json.confirmedAt || new Date().toISOString(),
+              }
+            : row
+        )
+      );
+      setOpenReviewOrderId(orderId);
+      showToast('Pesanan dikonfirmasi diterima! Silakan beri rating.');
+    } catch {
+      showToast('Koneksi bermasalah saat mengonfirmasi pesanan.', 'error');
+    } finally {
+      setConfirmingOrderId(null);
+    }
+  }
 
   async function refreshMyOrders(token: string) {
     setLoadingMine(true);
@@ -281,7 +331,58 @@ export default function OrderTrackerClient({
                         })}
                       </div>
                     )}
+                    {canBuyerConfirmOrder(o.status) && (
+                      <div className="rounded-2xl bg-sky-500/10 border border-sky-400/35 p-3.5 space-y-2.5">
+                        <div className="space-y-1">
+                          <p className="text-xs font-extrabold text-sky-200">
+                            Pesanan Sudah Dikirim Penjual
+                          </p>
+                          <p className="text-[11px] text-slate-300 leading-relaxed">
+                            Cek item di dalam game Roblox dulu. Kalau sudah masuk, tekan <strong>Pesanan Diterima</strong> untuk menyelesaikan pesanan dan memberi rating.
+                            {o.autoCompleteAt
+                              ? ` (Batas konfirmasi: ${new Date(o.autoCompleteAt).toLocaleString('id-ID')})`
+                              : ''}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={confirmingOrderId === o.id}
+                          onClick={() => handleConfirmReceived(o.id)}
+                          className="min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition"
+                        >
+                          <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                          <span>
+                            {confirmingOrderId === o.id ? 'Menyimpan...' : 'Pesanan Diterima'}
+                          </span>
+                        </button>
+                      </div>
+                    )}
+
+                    {o.review && (
+                      <div className="rounded-2xl bg-amber-500/10 border border-amber-400/30 p-3 space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-amber-200">Ulasanmu</span>
+                          <StarDisplay rating={o.review.rating} size="xs" />
+                        </div>
+                        {o.review.comment && (
+                          <p className="text-xs text-slate-200 leading-relaxed">{o.review.comment}</p>
+                        )}
+                      </div>
+                    )}
+
                     <div className="pt-1 flex flex-wrap items-center gap-2">
+                      {canBuyerReviewOrder(o.status) && !o.review && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenReviewOrderId((prev) => (prev === o.id ? null : o.id))
+                          }
+                          className="min-h-[42px] px-3.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition"
+                        >
+                          <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" aria-hidden="true" />
+                          <span>{openReviewOrderId === o.id ? 'Tutup Rating' : 'Beri Rating'}</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => setOpenChatOrderId((prev) => (prev === o.id ? null : o.id))}
@@ -296,6 +397,25 @@ export default function OrderTrackerClient({
                         )}
                       </button>
                     </div>
+                    {openReviewOrderId === o.id && canBuyerReviewOrder(o.status) && !o.review && (
+                      <div className="pt-2">
+                        <OrderReviewForm
+                          orderId={o.id}
+                          orderCode={o.orderCode}
+                          accessToken={accessToken}
+                          onSubmitted={(saved) => {
+                            setMyOrders((prev) =>
+                              prev.map((row) =>
+                                row.id === o.id ? { ...row, review: saved } : row
+                              )
+                            );
+                            setOpenReviewOrderId(null);
+                            showToast('Terima kasih! Rating berhasil dikirim.');
+                          }}
+                          onCancel={() => setOpenReviewOrderId(null)}
+                        />
+                      </div>
+                    )}
                     {openChatOrderId === o.id && (
                       <div className="pt-2">
                         <OrderChatPanel

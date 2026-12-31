@@ -55,6 +55,11 @@ export const ORDER_STATUS_META: Record<
     badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
     description: 'Pembayaran diterima, namun stok sedang diperiksa admin (restock atau refund).',
   },
+  delivered: {
+    label: 'Dikirim • Menunggu Konfirmasi',
+    badgeClass: 'bg-sky-500/15 text-sky-200 border-sky-400/40',
+    description: 'Penjual sudah mengirim pesananmu. Cek di dalam game Roblox lalu tekan Pesanan Diterima.',
+  },
   completed: {
     label: 'Selesai',
     badgeClass: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',

@@ -2,12 +2,13 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authorizeApprovedSeller } from '@/lib/supabase/auth-seller';
 import { getSupabaseAdminClient } from '@/lib/supabase/server';
+import { canSellerMarkDelivered, computeRatingSummary } from '@/lib/reviews';
 
 export const dynamic = 'force-dynamic';
 
 const sellerOrderActionSchema = z.object({
   orderId: z.string().uuid('ID pesanan tidak valid.'),
-  action: z.enum(['complete_manual_queue']),
+  action: z.enum(['mark_delivered', 'complete_manual_queue']),
   sellerNote: z.string().trim().max(300).optional().default(''),
 });
 
@@ -18,14 +19,20 @@ export async function GET(request: Request) {
   }
 
   const supabase = getSupabaseAdminClient();
-  const { data: orders, error } = await supabase
-    .from('orders')
-    .select(
-      'id, order_code, product_name_snapshot, fulfillment_type_snapshot, qty, unit_price_idr, total_idr, buyer_contact, roblox_username, payment_mode, status, created_at, completed_at'
-    )
-    .eq('seller_id', auth.userId)
-    .order('created_at', { ascending: false })
-    .limit(50);
+  const [{ data: orders, error }, { data: allSellerReviews }] = await Promise.all([
+    supabase
+      .from('orders')
+      .select(
+        'id, order_code, product_name_snapshot, fulfillment_type_snapshot, qty, unit_price_idr, total_idr, buyer_contact, roblox_username, payment_mode, status, created_at, delivered_at, auto_complete_at, confirmed_by_buyer_at, completed_at'
+      )
+      .eq('seller_id', auth.userId)
+      .order('created_at', { ascending: false })
+      .limit(50),
+    supabase
+      .from('product_reviews')
+      .select('order_id, rating, comment, buyer_display_name, created_at')
+      .eq('seller_id', auth.userId),
+  ]);
 
   if (error) {
     return NextResponse.json({ error: 'Gagal memuat pesanan masuk.' }, { status: 500 });
@@ -50,10 +57,28 @@ export async function GET(request: Request) {
     }
   }
 
+  const reviewByOrder = new Map<
+    string,
+    { rating: number; comment: string; buyerDisplayName: string; createdAt: string }
+  >();
+  const allRatings: number[] = [];
+  for (const rv of allSellerReviews || []) {
+    const ratingNum = Number(rv.rating);
+    allRatings.push(ratingNum);
+    reviewByOrder.set(String(rv.order_id), {
+      rating: ratingNum,
+      comment: String(rv.comment || ''),
+      buyerDisplayName: String(rv.buyer_display_name || 'Pembeli'),
+      createdAt: String(rv.created_at),
+    });
+  }
+
   return NextResponse.json({
+    shopRating: computeRatingSummary(allRatings),
     orders: orderRows.map((o) => ({
       ...o,
       unreadChatCount: unreadChatByOrder.get(String(o.id)) || 0,
+      review: reviewByOrder.get(String(o.id)) || null,
     })),
   });
 }
@@ -92,20 +117,25 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!['paid_pending_admin', 'paid_needs_review'].includes(order.status)) {
+  if (!canSellerMarkDelivered(order.status, order.fulfillment_type_snapshot)) {
     return NextResponse.json(
-      { error: 'Hanya pesanan lunas yang menunggu pengiriman yang bisa diselesaikan.' },
+      { error: 'Hanya pesanan manual lunas yang menunggu pengiriman yang bisa ditandai dikirim.' },
       { status: 409 }
     );
   }
 
-  const noteText = sellerNote || `Pesanan dikirim oleh penjual (${auth.seller.shop_name}).`;
+  const now = new Date();
+  const autoComplete = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+  const noteText =
+    sellerNote || `Pesanan dikirim oleh penjual (${auth.seller.shop_name}). Menunggu konfirmasi pembeli.`;
+
   const { data: updated, error: updErr } = await supabase
     .from('orders')
     .update({
-      status: 'completed',
+      status: 'delivered',
       admin_note: noteText,
-      completed_at: new Date().toISOString(),
+      delivered_at: now.toISOString(),
+      auto_complete_at: autoComplete.toISOString(),
     })
     .eq('id', order.id)
     .eq('seller_id', auth.userId)
@@ -114,7 +144,7 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (updErr) {
-    return NextResponse.json({ error: 'Gagal menyelesaikan pesanan.' }, { status: 500 });
+    return NextResponse.json({ error: 'Gagal memperbarui status pengiriman.' }, { status: 500 });
   }
   if (!updated) {
     return NextResponse.json(
@@ -128,13 +158,18 @@ export async function POST(request: Request) {
       await supabase.from('buyer_notifications').insert({
         user_id: order.buyer_user_id,
         order_id: order.id,
-        title: `Pesanan ${order.order_code} selesai`,
-        body: `${order.product_name_snapshot} sudah diselesaikan oleh ${auth.seller.shop_name}.`,
+        title: `Pesanan ${order.order_code} sudah dikirim`,
+        body: `Cek ${order.product_name_snapshot} di game Roblox, lalu tekan "Pesanan Diterima" dan beri rating di tab Transaksi.`,
       });
     } catch {
       // Non-blocking notification failure
     }
   }
 
-  return NextResponse.json({ ok: true, status: 'completed' });
+  return NextResponse.json({
+    ok: true,
+    status: 'delivered',
+    deliveredAt: now.toISOString(),
+    autoCompleteAt: autoComplete.toISOString(),
+  });
 }

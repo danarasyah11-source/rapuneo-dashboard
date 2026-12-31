@@ -12,14 +12,17 @@ import {
   PackageCheck,
   Pencil,
   RefreshCw,
+  Star,
   Store,
   Wallet,
 } from 'lucide-react';
 import { useApp } from '@/components/AppContext';
 import { formatIDR, getOrderStatusMeta } from '@/lib/format';
+import { canSellerMarkDelivered, formatRatingScore, type ReviewSummary } from '@/lib/reviews';
 import OrderChatPanel from '@/components/OrderChatPanel';
 import ImageUploadField from '@/components/ImageUploadField';
 import ProductEditForm, { type ProductEditPatch } from '@/components/ProductEditForm';
+import { StarDisplay } from '@/components/OrderReviewForm';
 
 interface SellerProfileState {
   userId: string;
@@ -58,6 +61,15 @@ interface SellerOrder {
   unreadChatCount?: number;
   status: string;
   created_at: string;
+  delivered_at?: string | null;
+  auto_complete_at?: string | null;
+  confirmed_by_buyer_at?: string | null;
+  review?: {
+    rating: number;
+    comment: string;
+    buyerDisplayName: string;
+    createdAt: string;
+  } | null;
 }
 
 interface WalletState {
@@ -80,6 +92,7 @@ export default function SellerClient() {
   const { accessToken, authLoading, showToast } = useApp();
   const [seller, setSeller] = useState<SellerProfileState | null>(null);
   const [wallet, setWallet] = useState<WalletState>({ availableBalance: 0, payoutPendingBalance: 0 });
+  const [shopRating, setShopRating] = useState<ReviewSummary>({ avg: 0, count: 0 });
   const [products, setProducts] = useState<SellerProduct[]>([]);
   const [orders, setOrders] = useState<SellerOrder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -153,8 +166,12 @@ export default function SellerClient() {
           setSelectedProdId((prev) => prev || (firstAuto ? firstAuto.id : ''));
         }
         if (ordRes.ok) {
-          const ordJson = (await ordRes.json()) as { orders?: SellerOrder[] };
+          const ordJson = (await ordRes.json()) as {
+            orders?: SellerOrder[];
+            shopRating?: ReviewSummary;
+          };
           setOrders(ordJson.orders || []);
+          if (ordJson.shopRating) setShopRating(ordJson.shopRating);
         }
       }
     } catch {
@@ -343,15 +360,15 @@ export default function SellerClient() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${accessToken}`,
         },
-        body: JSON.stringify({ orderId, action: 'complete_manual_queue' }),
+        body: JSON.stringify({ orderId, action: 'mark_delivered' }),
       });
       const j = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setErrorMsg(j.error || 'Gagal menyelesaikan pesanan.');
+        setErrorMsg(j.error || 'Gagal memperbarui status pengiriman.');
         return;
       }
-      setNotice('Pesanan ditandai selesai & pembeli diberi notifikasi.');
-      showToast('Pesanan selesai');
+      setNotice('Pesanan ditandai sudah dikirim. Menunggu konfirmasi diterima dari pembeli.');
+      showToast('Pesanan dikirim — tunggu konfirmasi pembeli');
       await loadSellerDashboard(accessToken);
     } finally {
       setCompletingOrderId(null);
@@ -420,6 +437,14 @@ export default function SellerClient() {
             <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
               Toko Aktif
             </span>
+            {shopRating.count > 0 && (
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-400/35 inline-flex items-center gap-1 tabular-nums">
+                <Star className="w-3 h-3 text-amber-400 fill-amber-400" aria-hidden="true" />
+                <span>
+                  {formatRatingScore(shopRating.avg)} ({shopRating.count} ulasan)
+                </span>
+              </span>
+            )}
           </div>
           <p className="text-xs text-slate-400 truncate">/{seller.shopSlug}</p>
         </div>
@@ -855,9 +880,7 @@ export default function SellerClient() {
           ) : (
             orders.map((o) => {
               const meta = getOrderStatusMeta(o.status);
-              const canComplete =
-                o.fulfillment_type_snapshot === 'manual_queue' &&
-                (o.status === 'paid_pending_admin' || o.status === 'paid_needs_review');
+              const canMarkSent = canSellerMarkDelivered(o.status, o.fulfillment_type_snapshot);
 
               return (
                 <article key={o.id} className="glass-card rounded-2xl p-4 border border-slate-800 space-y-2">
@@ -876,15 +899,36 @@ export default function SellerClient() {
                     Kontak: <strong>{o.buyer_contact}</strong>
                     {o.roblox_username ? ` • Roblox: ${o.roblox_username}` : ''}
                   </p>
+                  {o.status === 'delivered' && (
+                    <p className="text-[11px] text-sky-200 bg-sky-500/10 border border-sky-400/30 rounded-xl px-3 py-2">
+                      Pesanan sudah ditandai dikirim — menunggu pembeli menekan <strong>Pesanan Diterima</strong>.
+                      {o.auto_complete_at
+                        ? ` (Batas konfirmasi: ${new Date(o.auto_complete_at).toLocaleString('id-ID')})`
+                        : ''}
+                    </p>
+                  )}
+                  {o.review && (
+                    <div className="rounded-xl bg-amber-500/10 border border-amber-400/30 px-3 py-2 space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-amber-200">
+                          Rating dari {o.review.buyerDisplayName}
+                        </span>
+                        <StarDisplay rating={o.review.rating} size="xs" />
+                      </div>
+                      {o.review.comment && (
+                        <p className="text-xs text-slate-200 leading-relaxed">{o.review.comment}</p>
+                      )}
+                    </div>
+                  )}
                   <div className="pt-1 flex flex-wrap items-center gap-2">
-                    {canComplete && (
+                    {canMarkSent && (
                       <button
                         type="button"
                         disabled={completingOrderId === o.id}
                         onClick={() => handleCompleteOrder(o.id)}
                         className="min-h-[42px] px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
                       >
-                        {completingOrderId === o.id ? 'Menyimpan...' : 'Tandai Selesai Dikirim'}
+                        {completingOrderId === o.id ? 'Menyimpan...' : 'Tandai Sudah Dikirim'}
                       </button>
                     )}
                     <button
