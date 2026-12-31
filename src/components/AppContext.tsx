@@ -18,6 +18,7 @@ export interface BuyerProfile {
   displayName: string;
   robloxUsername: string;
   phoneOrWa: string;
+  avatarUrl?: string;
   isAdmin?: boolean;
   sellerStatus?: 'pending' | 'approved' | 'rejected' | 'suspended' | null;
   shopName?: string;

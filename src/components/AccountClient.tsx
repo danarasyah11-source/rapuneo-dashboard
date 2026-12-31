@@ -23,6 +23,7 @@ import {
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { useApp } from '@/components/AppContext';
 import { formatIDR } from '@/lib/format';
+import ImageUploadField from '@/components/ImageUploadField';
 
 interface SellerProfileState {
   userId: string;
@@ -112,6 +113,7 @@ export default function AccountClient() {
   const [editName, setEditName] = useState('');
   const [editRoblox, setEditRoblox] = useState('');
   const [editPhone, setEditPhone] = useState('');
+  const [editAvatar, setEditAvatar] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
 
   const [walletSummary, setWalletSummary] = useState<WalletSummaryState | null>(null);
@@ -154,6 +156,7 @@ export default function AccountClient() {
       setEditName(profile.displayName || '');
       setEditRoblox(profile.robloxUsername || '');
       setEditPhone(profile.phoneOrWa || '');
+      setEditAvatar(profile.avatarUrl || '');
       setShopRoblox((prev) => prev || profile.robloxUsername || '');
       setShopWa((prev) => prev || normalizeWa62(profile.phoneOrWa || ''));
     }
@@ -379,6 +382,36 @@ export default function AccountClient() {
     }
   }
 
+  async function saveAvatarImmediately(nextUrl: string) {
+    setEditAvatar(nextUrl);
+    if (!accessToken || !profile) return;
+    setErrorMsg('');
+    try {
+      const res = await fetch('/api/buyer/profile', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          displayName: (editName || profile.displayName || 'Pembeli').trim(),
+          robloxUsername: (editRoblox || profile.robloxUsername || '').trim(),
+          phoneOrWa: (editPhone || profile.phoneOrWa || '').trim(),
+          avatarUrl: nextUrl,
+        }),
+      });
+      if (!res.ok) {
+        const j = (await res.json()) as { error?: string };
+        setErrorMsg(j.error || 'Gagal menyimpan foto profil.');
+        return;
+      }
+      await refreshBuyerData();
+      showToast(nextUrl ? 'Foto profil diperbarui' : 'Foto profil dihapus');
+    } catch {
+      setErrorMsg('Koneksi bermasalah saat menyimpan foto profil.');
+    }
+  }
+
   async function handleSaveProfile(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!accessToken) return;
@@ -395,6 +428,7 @@ export default function AccountClient() {
           displayName: editName.trim(),
           robloxUsername: editRoblox.trim(),
           phoneOrWa: editPhone.trim(),
+          avatarUrl: editAvatar,
         }),
       });
       const j = (await res.json()) as { error?: string };
@@ -666,9 +700,17 @@ export default function AccountClient() {
   return (
     <div className="max-w-xl mx-auto space-y-4">
       <div className="glass-card rounded-3xl p-5 border border-slate-800 flex items-center gap-3.5">
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center text-white shrink-0">
-          <UserCircle2 className="w-8 h-8" aria-hidden="true" />
-        </div>
+        {profile.avatarUrl ? (
+          <img
+            src={profile.avatarUrl}
+            alt={`Foto profil ${profile.displayName}`}
+            className="w-16 h-16 rounded-full object-cover border-2 border-indigo-400/50 bg-slate-900 shrink-0"
+          />
+        ) : (
+          <div className="w-16 h-16 rounded-full bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center text-white shrink-0">
+            <UserCircle2 className="w-9 h-9" aria-hidden="true" />
+          </div>
+        )}
         <div className="min-w-0 flex-1">
           <h1 className="text-lg font-extrabold text-white truncate">{profile.displayName}</h1>
           <p className="text-xs text-slate-400 truncate">{profile.email}</p>
@@ -965,13 +1007,22 @@ export default function AccountClient() {
         )}
       </section>
 
-      <form onSubmit={handleSaveProfile} className="glass-card rounded-3xl p-5 border border-slate-800 space-y-3">
+      <form onSubmit={handleSaveProfile} className="glass-card rounded-3xl p-5 border border-slate-800 space-y-3.5">
         <h2 className="text-sm font-extrabold text-white">Edit Profil Pembeli</h2>
         {errorMsg && (
           <p role="alert" className="text-xs text-rose-300 bg-rose-950/40 border border-rose-500/30 rounded-xl p-2.5">
             {errorMsg}
           </p>
         )}
+        <ImageUploadField
+          label="Foto Profil"
+          helperText="JPG, PNG, atau WebP • Maks. 2 MB (otomatis tersimpan)"
+          folder="avatars"
+          shape="circle"
+          value={editAvatar}
+          accessToken={accessToken}
+          onChange={saveAvatarImmediately}
+        />
         <div className="space-y-1">
           <label htmlFor="edit-name" className="block text-xs font-bold text-slate-300">Nama Panggilan</label>
           <input id="edit-name" type="text" required value={editName} onChange={(e) => setEditName(e.target.value)} className="field-input" />

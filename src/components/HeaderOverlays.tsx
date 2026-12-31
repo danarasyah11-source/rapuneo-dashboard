@@ -222,9 +222,22 @@ export default function HeaderOverlays() {
       >
         <div className="h-full bg-[#0f172a] border-r border-slate-700/80 flex flex-col">
           <div className="px-4 py-4 border-b border-slate-800 flex items-center justify-between gap-2">
-            <div>
-              <div className="text-base font-extrabold text-white tracking-tight">RAPUNEO</div>
-              <div className="text-xs text-emerald-400 font-semibold">Roblox Digital Store</div>
+            <div className="flex items-center gap-2.5 min-w-0">
+              {profile?.avatarUrl && (
+                <img
+                  src={profile.avatarUrl}
+                  alt={profile.displayName}
+                  className="w-10 h-10 rounded-full object-cover border border-indigo-400/40 shrink-0"
+                />
+              )}
+              <div className="min-w-0">
+                <div className="text-base font-extrabold text-white tracking-tight truncate">
+                  {profile ? profile.displayName : 'RAPUNEO'}
+                </div>
+                <div className="text-xs text-emerald-400 font-semibold truncate">
+                  {profile ? (profile.robloxUsername ? `@${profile.robloxUsername}` : 'RAPUNEO Member') : 'Roblox Digital Store'}
+                </div>
+              </div>
             </div>
             <button
               type="button"

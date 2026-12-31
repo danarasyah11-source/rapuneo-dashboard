@@ -15,6 +15,7 @@ import {
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { getOrderStatusMeta } from '@/lib/format';
 import OrderChatPanel from '@/components/OrderChatPanel';
+import ImageUploadField from '@/components/ImageUploadField';
 
 interface AdminOrderChatThread {
   orderId: string;
@@ -106,6 +107,7 @@ interface AdminProduct {
   fulfillment_type: 'auto_stock' | 'manual_queue';
   price_idr: number;
   manual_stock: number;
+  image_url?: string;
   is_active: boolean;
   categories?: { name?: string; slug?: string } | null;
   digitalCounts: { available: number; reserved: number; sold: number };
@@ -172,6 +174,7 @@ export default function AdminClient() {
   const [prodManualStock, setProdManualStock] = useState('10');
   const [prodEta, setProdEta] = useState('Otomatis Instan');
   const [prodDesc, setProdDesc] = useState('');
+  const [prodImageUrl, setProdImageUrl] = useState('');
   const [creatingProd, setCreatingProd] = useState(false);
 
   const supabase = getSupabaseBrowserClient();
@@ -382,6 +385,7 @@ export default function AdminClient() {
           manualStock: prodType === 'manual_queue' ? manualStock : 0,
           deliveryEta: prodEta.trim() || (prodType === 'auto_stock' ? 'Otomatis Instan' : '5 - 30 Menit'),
           description: prodDesc.trim(),
+          imageUrl: prodImageUrl,
         }),
       });
       const json = (await res.json()) as { error?: string; product?: { name: string } };
@@ -392,6 +396,7 @@ export default function AdminClient() {
       setProdName('');
       setProdSlug('');
       setProdDesc('');
+      setProdImageUrl('');
       setNotice(`Produk "${json.product?.name || finalSlug}" berhasil ditambahkan.`);
       await loadAll(token);
     } finally {
@@ -401,7 +406,7 @@ export default function AdminClient() {
 
   async function handlePatchProduct(
     productId: string,
-    patch: { isActive?: boolean; priceIdr?: number; manualStock?: number }
+    patch: { isActive?: boolean; priceIdr?: number; manualStock?: number; imageUrl?: string }
   ) {
     if (!token) return;
     setNotice('');
@@ -1204,6 +1209,17 @@ export default function AdminClient() {
               />
             </div>
 
+            {token && (
+              <ImageUploadField
+                label="Foto Produk (opsional)"
+                folder="products"
+                shape="banner"
+                value={prodImageUrl}
+                accessToken={token}
+                onChange={setProdImageUrl}
+              />
+            )}
+
             <button
               type="submit"
               disabled={creatingProd}
@@ -1220,38 +1236,66 @@ export default function AdminClient() {
               </div>
             ) : (
               products.map((p) => (
-                <article key={p.id} className="glass-card rounded-2xl p-4 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-extrabold text-white truncate">{p.name}</p>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                          p.is_active
-                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                            : 'bg-slate-800 text-slate-400 border-slate-700'
-                        }`}
-                      >
-                        {p.is_active ? 'Aktif' : 'Nonaktif'}
-                      </span>
+                <article key={p.id} className="glass-card rounded-2xl p-4 border border-slate-800 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {p.image_url ? (
+                        <img
+                          src={p.image_url}
+                          alt={p.name}
+                          className="w-16 h-12 rounded-xl object-cover border border-slate-700 bg-slate-900 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-16 h-12 rounded-xl border border-dashed border-slate-700 bg-slate-900/70 flex items-center justify-center text-[10px] text-slate-500 shrink-0">
+                          No foto
+                        </div>
+                      )}
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-extrabold text-white truncate">{p.name}</p>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                              p.is_active
+                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                : 'bg-slate-800 text-slate-400 border-slate-700'
+                            }`}
+                          >
+                            {p.is_active ? 'Aktif' : 'Nonaktif'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-400">
+                          {formatIdr(p.price_idr)} • {p.fulfillment_type} •{' '}
+                          {p.fulfillment_type === 'auto_stock'
+                            ? `Ready: ${p.digitalCounts.available} (Reserved: ${p.digitalCounts.reserved}, Sold: ${p.digitalCounts.sold})`
+                            : `Stok manual: ${p.manual_stock}`}
+                        </p>
+                      </div>
                     </div>
-                    <p className="text-xs text-slate-400">
-                      {formatIdr(p.price_idr)} • {p.fulfillment_type} •{' '}
-                      {p.fulfillment_type === 'auto_stock'
-                        ? `Ready: ${p.digitalCounts.available} (Reserved: ${p.digitalCounts.reserved}, Sold: ${p.digitalCounts.sold})`
-                        : `Stok manual: ${p.manual_stock}`}
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handlePatchProduct(p.id, { isActive: !p.is_active })}
+                      className={`min-h-[40px] px-3 rounded-xl text-xs font-bold border shrink-0 ${
+                        p.is_active
+                          ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border-slate-700'
+                          : 'bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border-emerald-500/40'
+                      }`}
+                    >
+                      {p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handlePatchProduct(p.id, { isActive: !p.is_active })}
-                    className={`min-h-[40px] px-3 rounded-xl text-xs font-bold border shrink-0 ${
-                      p.is_active
-                        ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border-slate-700'
-                        : 'bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border-emerald-500/40'
-                    }`}
-                  >
-                    {p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                  </button>
+                  {token && (
+                    <div className="pt-2 border-t border-slate-800/70">
+                      <ImageUploadField
+                        label="Foto Produk"
+                        folder="products"
+                        shape="banner"
+                        compact
+                        value={p.image_url || ''}
+                        accessToken={token}
+                        onChange={(url) => handlePatchProduct(p.id, { imageUrl: url })}
+                      />
+                    </div>
+                  )}
                 </article>
               ))
             )}

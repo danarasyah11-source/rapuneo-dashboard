@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authorizeApprovedSeller } from '@/lib/supabase/auth-seller';
 import { getSupabaseAdminClient } from '@/lib/supabase/server';
+import { isSafeImageUrl } from '@/lib/media-validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,6 +31,14 @@ const createProductSchema = z.object({
   requiresRobloxUsername: z.boolean().optional().default(false),
   priceIdr: z.number().int().min(1000, 'Harga minimal Rp1.000.').max(999999999),
   manualStock: z.number().int().min(0).max(999999).optional().default(0),
+  imageUrl: z
+    .string()
+    .trim()
+    .refine((v) => isSafeImageUrl(v), {
+      message: 'URL foto produk harus berupa HTTPS yang valid.',
+    })
+    .optional()
+    .default(''),
 });
 
 const updateProductSchema = z.object({
@@ -40,6 +49,13 @@ const updateProductSchema = z.object({
   deliveryEta: z.string().trim().max(80).optional(),
   deliveryRules: z.string().trim().max(1000).optional(),
   description: z.string().trim().max(2000).optional(),
+  imageUrl: z
+    .string()
+    .trim()
+    .refine((v) => isSafeImageUrl(v), {
+      message: 'URL foto produk harus berupa HTTPS yang valid.',
+    })
+    .optional(),
 });
 
 export async function GET(request: Request) {
@@ -52,7 +68,7 @@ export async function GET(request: Request) {
   const { data: products, error } = await supabase
     .from('products')
     .select(
-      'id, slug, name, description, delivery_rules, delivery_eta, fulfillment_type, requires_roblox_username, price_idr, manual_stock, is_active, created_at, categories(name, slug)'
+      'id, slug, name, description, delivery_rules, delivery_eta, fulfillment_type, requires_roblox_username, price_idr, manual_stock, image_url, is_active, created_at, categories(name, slug)'
     )
     .eq('seller_id', auth.userId)
     .order('created_at', { ascending: false });
@@ -147,9 +163,10 @@ export async function POST(request: Request) {
         d.fulfillmentType === 'manual_queue' ? true : d.requiresRobloxUsername,
       price_idr: d.priceIdr,
       manual_stock: d.fulfillmentType === 'manual_queue' ? d.manualStock : 0,
+      image_url: d.imageUrl || '',
       is_active: true,
     })
-    .select('id, slug, name')
+    .select('id, slug, name, image_url')
     .single();
 
   if (prodErr) {
@@ -191,6 +208,7 @@ export async function PATCH(request: Request) {
   if (d.deliveryEta !== undefined) patch.delivery_eta = d.deliveryEta;
   if (d.deliveryRules !== undefined) patch.delivery_rules = d.deliveryRules;
   if (d.description !== undefined) patch.description = d.description;
+  if (d.imageUrl !== undefined) patch.image_url = d.imageUrl;
 
   if (Object.keys(patch).length === 0) {
     return NextResponse.json({ error: 'Tidak ada perubahan yang dikirim.' }, { status: 400 });

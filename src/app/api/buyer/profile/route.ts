@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireBuyer } from '@/lib/supabase/auth-buyer';
 import { getSupabaseAdminClient } from '@/lib/supabase/server';
+import { isSafeImageUrl } from '@/lib/media-validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +17,13 @@ const profileSchema = z.object({
     .optional()
     .default(''),
   phoneOrWa: z.string().trim().max(40).optional().default(''),
+  avatarUrl: z
+    .string()
+    .trim()
+    .refine((v) => isSafeImageUrl(v), {
+      message: 'URL foto profil harus berupa HTTPS yang valid.',
+    })
+    .optional(),
 });
 
 export async function GET(request: Request) {
@@ -28,7 +36,7 @@ export async function GET(request: Request) {
   const [{ data: profile }, { data: adminRow }, { data: sellerRow }] = await Promise.all([
     supabase
       .from('buyer_profiles')
-      .select('user_id, display_name, roblox_username, phone_or_wa, created_at, updated_at')
+      .select('user_id, display_name, roblox_username, phone_or_wa, avatar_url, created_at, updated_at')
       .eq('user_id', buyer.userId)
       .maybeSingle(),
     supabase
@@ -54,6 +62,7 @@ export async function GET(request: Request) {
           displayName: profile.display_name,
           robloxUsername: profile.roblox_username || '',
           phoneOrWa: profile.phone_or_wa || '',
+          avatarUrl: profile.avatar_url || '',
           isAdmin: Boolean(adminRow),
           sellerStatus,
           shopName,
@@ -64,6 +73,7 @@ export async function GET(request: Request) {
           displayName: buyer.email.split('@')[0] || 'Pembeli',
           robloxUsername: '',
           phoneOrWa: '',
+          avatarUrl: '',
           isAdmin: Boolean(adminRow),
           sellerStatus,
           shopName,
@@ -92,22 +102,24 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const { displayName, robloxUsername, phoneOrWa } = parsed.data;
+  const { displayName, robloxUsername, phoneOrWa, avatarUrl } = parsed.data;
   const supabase = getSupabaseAdminClient();
+
+  const payload: Record<string, unknown> = {
+    user_id: buyer.userId,
+    display_name: displayName,
+    roblox_username: robloxUsername || null,
+    phone_or_wa: phoneOrWa || '',
+  };
+  if (avatarUrl !== undefined) {
+    payload.avatar_url = avatarUrl;
+  }
 
   const [{ data, error }, { data: adminRow }, { data: sellerRow }] = await Promise.all([
     supabase
       .from('buyer_profiles')
-      .upsert(
-        {
-          user_id: buyer.userId,
-          display_name: displayName,
-          roblox_username: robloxUsername || null,
-          phone_or_wa: phoneOrWa || '',
-        },
-        { onConflict: 'user_id' }
-      )
-      .select('user_id, display_name, roblox_username, phone_or_wa')
+      .upsert(payload, { onConflict: 'user_id' })
+      .select('user_id, display_name, roblox_username, phone_or_wa, avatar_url')
       .single(),
     supabase.from('admin_users').select('user_id').eq('user_id', buyer.userId).maybeSingle(),
     supabase.from('seller_profiles').select('status, shop_name').eq('user_id', buyer.userId).maybeSingle(),
@@ -124,6 +136,7 @@ export async function PATCH(request: Request) {
       displayName: data.display_name,
       robloxUsername: data.roblox_username || '',
       phoneOrWa: data.phone_or_wa || '',
+      avatarUrl: data.avatar_url || '',
       isAdmin: Boolean(adminRow),
       sellerStatus: (sellerRow?.status as 'pending' | 'approved' | 'rejected' | 'suspended' | undefined) ?? null,
       shopName: sellerRow?.shop_name ? String(sellerRow.shop_name) : '',

@@ -17,6 +17,7 @@ import {
 import { useApp } from '@/components/AppContext';
 import { formatIDR, getOrderStatusMeta } from '@/lib/format';
 import OrderChatPanel from '@/components/OrderChatPanel';
+import ImageUploadField from '@/components/ImageUploadField';
 
 interface SellerProfileState {
   userId: string;
@@ -35,6 +36,7 @@ interface SellerProduct {
   fulfillment_type: 'auto_stock' | 'manual_queue';
   price_idr: number;
   manual_stock: number;
+  image_url?: string;
   is_active: boolean;
   categories?: { name?: string; slug?: string } | null;
   digitalCounts: { available: number; reserved: number; sold: number };
@@ -91,6 +93,7 @@ export default function SellerClient() {
   const [prodManualStock, setProdManualStock] = useState('10');
   const [prodEta, setProdEta] = useState('Otomatis Instan');
   const [prodDesc, setProdDesc] = useState('');
+  const [prodImageUrl, setProdImageUrl] = useState('');
   const [creatingProd, setCreatingProd] = useState(false);
 
   // Stock bulk add
@@ -206,6 +209,7 @@ export default function SellerClient() {
           manualStock: prodType === 'manual_queue' ? manualStock : 0,
           deliveryEta: prodEta.trim() || (prodType === 'auto_stock' ? 'Otomatis Instan' : '5 - 30 Menit'),
           description: prodDesc.trim(),
+          imageUrl: prodImageUrl,
         }),
       });
       const j = (await res.json()) as { error?: string; product?: { name: string } };
@@ -216,12 +220,35 @@ export default function SellerClient() {
       setProdName('');
       setProdSlug('');
       setProdDesc('');
+      setProdImageUrl('');
       setNotice(`Produk "${j.product?.name || finalSlug}" berhasil ditambahkan.`);
       showToast('Produk ditambahkan ke toko');
       await loadSellerDashboard(accessToken);
     } finally {
       setCreatingProd(false);
     }
+  }
+
+  async function handleUpdateProductImage(productId: string, nextImageUrl: string) {
+    if (!accessToken) return;
+    setNotice('');
+    setErrorMsg('');
+    const res = await fetch('/api/seller/products', {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify({ id: productId, imageUrl: nextImageUrl }),
+    });
+    const j = (await res.json()) as { error?: string };
+    if (!res.ok) {
+      setErrorMsg(j.error || 'Gagal menyimpan foto produk.');
+      return;
+    }
+    setNotice(nextImageUrl ? 'Foto produk diperbarui.' : 'Foto produk dihapus.');
+    showToast(nextImageUrl ? 'Foto produk tersimpan' : 'Foto produk dihapus');
+    await loadSellerDashboard(accessToken);
   }
 
   async function handleToggleProduct(productId: string, nextActive: boolean) {
@@ -595,6 +622,17 @@ export default function SellerClient() {
               />
             </div>
 
+            {accessToken && (
+              <ImageUploadField
+                label="Foto Produk (opsional)"
+                folder="products"
+                shape="banner"
+                value={prodImageUrl}
+                accessToken={accessToken}
+                onChange={setProdImageUrl}
+              />
+            )}
+
             <button
               type="submit"
               disabled={creatingProd}
@@ -613,39 +651,67 @@ export default function SellerClient() {
               products.map((p) => (
                 <article
                   key={p.id}
-                  className="glass-card rounded-2xl p-4 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="glass-card rounded-2xl p-4 border border-slate-800 space-y-3"
                 >
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-extrabold text-white truncate">{p.name}</p>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                          p.is_active
-                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                            : 'bg-slate-800 text-slate-400 border-slate-700'
-                        }`}
-                      >
-                        {p.is_active ? 'Aktif' : 'Nonaktif'}
-                      </span>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {p.image_url ? (
+                        <img
+                          src={p.image_url}
+                          alt={p.name}
+                          className="w-16 h-12 rounded-xl object-cover border border-slate-700 bg-slate-900 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-16 h-12 rounded-xl border border-dashed border-slate-700 bg-slate-900/70 flex items-center justify-center text-[10px] text-slate-500 shrink-0">
+                          No foto
+                        </div>
+                      )}
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-extrabold text-white truncate">{p.name}</p>
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                              p.is_active
+                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                : 'bg-slate-800 text-slate-400 border-slate-700'
+                            }`}
+                          >
+                            {p.is_active ? 'Aktif' : 'Nonaktif'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-400 tabular-nums">
+                          {formatIDR(p.price_idr)} •{' '}
+                          {p.fulfillment_type === 'auto_stock'
+                            ? `Ready: ${p.digitalCounts.available} (Terjual: ${p.digitalCounts.sold})`
+                            : `Stok manual: ${p.manual_stock}`}
+                        </p>
+                      </div>
                     </div>
-                    <p className="text-xs text-slate-400 tabular-nums">
-                      {formatIDR(p.price_idr)} •{' '}
-                      {p.fulfillment_type === 'auto_stock'
-                        ? `Ready: ${p.digitalCounts.available} (Terjual: ${p.digitalCounts.sold})`
-                        : `Stok manual: ${p.manual_stock}`}
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleProduct(p.id, !p.is_active)}
+                      className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold border shrink-0 cursor-pointer ${
+                        p.is_active
+                          ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border-slate-700'
+                          : 'bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border-emerald-500/40'
+                      }`}
+                    >
+                      {p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleProduct(p.id, !p.is_active)}
-                    className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold border shrink-0 cursor-pointer ${
-                      p.is_active
-                        ? 'bg-slate-800 hover:bg-slate-700 text-amber-300 border-slate-700'
-                        : 'bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border-emerald-500/40'
-                    }`}
-                  >
-                    {p.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                  </button>
+                  {accessToken && (
+                    <div className="pt-2 border-t border-slate-800/70">
+                      <ImageUploadField
+                        label="Foto Produk"
+                        folder="products"
+                        shape="banner"
+                        compact
+                        value={p.image_url || ''}
+                        accessToken={accessToken}
+                        onChange={(url) => handleUpdateProductImage(p.id, url)}
+                      />
+                    </div>
+                  )}
                 </article>
               ))
             )}
